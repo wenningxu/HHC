@@ -1,0 +1,35 @@
+{
+  "G009T005A028R002__shapeaug_s00000123": [],
+  "G012T005A028R017__shapeaug_s00000123": [],
+  "G014T005A028R018__shapeaug_s00000123": [
+    {
+      "hands": "RR",
+      "start": 57,
+      "stop": 102,
+      "targets": [
+        [
+          "palm",
+          "index"
+        ],
+        [
+          "thumb",
+          "thumb"
+        ],
+        [
+          "thumb",
+          "index"
+        ],
+        [
+          "middle",
+          "thumb"
+        ],
+        [
+          "palm",
+          "thumb"
+        ]
+      ],
+      "reason": "连续45帧双腕相距110–126毫米，人2右食指末节距人1右腕不足72毫米，五组部位最近距离中位数依次为4、1、2、4、6毫米。"
+    }
+  ],
+  "G015T005A028R016__shapeaug_s00000123": []
+}
