@@ -16,8 +16,9 @@ import torch
 from PIL import Image, ImageDraw, ImageFont
 from smplx.lbs import lbs
 
-from optimization.mesh_contact import model
+from optimization.mesh_contact import Hand, model
 from tools.interx_mesh_contact import DONOR, read_train
+from tools.strike_source import crops, source_clip
 
 FPS = 30
 W, H = 640, 544
@@ -83,7 +84,7 @@ def geometry(raw, b, g):
 
 
 def camera(vs, raw, grip):
-    # Use one fixed orthographic camera for both versions and every frame.
+    # Use one fixed orthographic camera for all three versions and every frame.
     d = np.median(raw[-1, :, 55, 3:] - raw[-1, :, 55, :3], axis=0)
     az = -np.arctan2(d[2], d[0]) + np.deg2rad(12 if grip else -9)
     el = np.deg2rad(15 if grip else 7)
@@ -168,15 +169,16 @@ def frame_panel(shade, points, verts, faces, bg, floor, basis, scale):
 
 
 def layout(info):
-    canvas = Image.new("RGB", (1280, 720), "white")
+    canvas = Image.new("RGB", (1920, 720), "white")
     d = ImageDraw.Draw(canvas)
-    for j, label in enumerate([info["before"], info["after"]]):
+    for j, label in enumerate(info["labels"]):
         x = W * j
-        color = INK if not j else TEAL
+        color = [INK, MUTED, TEAL][j]
         text(d, x + 24, 32, label, 26, color)
         d.rectangle((x, 62, x + 639, 65), fill=color)
     text(d, 616, 33, info["name"][:16], 20, MUTED, "rm")
-    text(d, 1255, 33, info["action"] + "   /   " + info["status"], 20, MUTED, "rm")
+    text(d, 1895, 33, info["action"] + "   /   " + info["status"], 20, MUTED, "rm")
+    text(d, 1256, 33, "SSP62", 20, MUTED, "rm")
     for j, (label, ranges, color) in enumerate(
         [
             ("本轮改动", info["edits"], "#19877b"),
@@ -185,18 +187,18 @@ def layout(info):
     ):
         y = 643 + 39 * j
         text(d, 24, y, label, 18, MUTED)
-        d.rounded_rectangle((122, y - 5, 1052, y + 5), radius=4, fill="#e5ecf1")
+        d.rounded_rectangle((122, y - 5, 1692, y + 5), radius=4, fill="#e5ecf1")
         for start, end in ranges:
             d.rectangle(
                 (
-                    122 + round(930 * start / info["frames"]),
+                    122 + round(1570 * start / info["frames"]),
                     y - 5,
-                    121 + round(930 * end / info["frames"]),
+                    121 + round(1570 * end / info["frames"]),
                     y + 5,
                 ),
                 fill=color,
             )
-    text(d, 1257, 681, f"{info['frames']} 帧   ·   {FPS} fps", 18, MUTED, "rm")
+    text(d, 1897, 681, f"{info['frames']} 帧   ·   {FPS} fps", 18, MUTED, "rm")
     return np.asarray(canvas)
 
 
@@ -223,10 +225,15 @@ def render(task):
             prior = data["raw"]
     else:
         prior = x
+    grip = "A028" in name
+    if grip:
+        prior = x
     raw = np.stack((prior, y))
     assert np.isfinite(raw).all() and np.all(raw[:, :, 55] == x[None, :, 55])
     length = len(x)
-    grip = "A028" in name
+    (source, betas, gender), start = source_clip(name, length)
+    assert np.array_equal(gender, g)
+    raw = np.concatenate([source[None], raw])
     contact = np.zeros(length, bool)
     for _, lo, hi in row["plan"]:
         contact[lo:hi] = True
@@ -234,28 +241,45 @@ def render(task):
         kept = (
             intervals(pairs[name]["mask"][:].any(axis=(1, 2))) if name in pairs else []
         )
+    candidate = src.exists() and (grip or bool(kept))
+    if not candidate:
+        y = x
+        raw[2] = x
     info = {
         "id": index,
         "name": name,
         "frames": length,
         "fps": FPS,
-        "before": "上一轮精修" if old.exists() else "SSP62 输入",
-        "after": "本轮精修" if src.exists() else "未求解 · 仅显示输入",
-        "status": "训练入选" if kept else "未入选",
+        "start": start,
+        "labels": [
+            "Inter-X 原动作",
+            "旧版击掌" if old.exists() and not grip else "换体型输入",
+            ("掰手腕 · 沿用旧版" if grip else "保留原挥向")
+            if candidate
+            else "未采纳 · 换体型输入",
+        ],
+        "intent": row.get("intent", []) if candidate else [],
+        "desc": row["review"]["reason"],
+        "status": "标签入选" if kept else "未入选",
         "action": "掰手腕" if grip else "击掌",
         "contact": intervals(contact),
         "edits": intervals(changes(x, y)),
         "differences": intervals(changes(prior, y)),
         "kept": kept,
         "plan": row["plan"],
-        "candidate": src.exists(),
+        "candidate": candidate,
     }
-    vs, faces = geometry(raw, b, g)
+    original, _ = geometry(raw[:1], betas, gender)
+    versions, faces = geometry(raw[1:], b, g)
+    vs = np.concatenate([original, versions])
+    del original, versions
     points, scale, basis, offset = camera(vs, raw, grip)
     background, floor = studio(vs, basis, offset, scale)
     canvas = layout(info)
     shade = renderer(out / "shading.so")
     path = out / f"{index:02}.mp4"
+    if info["plan"]:
+        closeups(shade, path, raw, betas, b, g, info["plan"][0])
     temp = path.with_suffix(".partial.mp4")
     cmd = [
         "ffmpeg",
@@ -268,7 +292,7 @@ def render(task):
         "-pix_fmt",
         "rgb24",
         "-s",
-        "1280x720",
+        "1920x720",
         "-r",
         str(FPS),
         "-i",
@@ -295,9 +319,9 @@ def render(task):
     with subprocess.Popen(cmd, stdin=subprocess.PIPE) as enc:
         for t in range(length):
             frame = canvas.copy()
-            for j in range(2):
-                if j and np.array_equal(raw[0, t], raw[1, t]):
-                    panel = frame[66 : 66 + H, :W].copy()
+            for j in range(3):
+                if j == 2 and np.array_equal(raw[1, t], raw[2, t]):
+                    panel = frame[66 : 66 + H, W : 2 * W].copy()
                 else:
                     panel = frame_panel(
                         shade,
@@ -310,13 +334,14 @@ def render(task):
                         scale,
                     )
                 frame[66 : 66 + H, j * W : (j + 1) * W] = panel
-            frame[66 : 66 + H, 639:641] = 255
-            px = 122 + round(930 * (t + 0.5) / length)
+            for edge in (W, W * 2):
+                frame[66 : 66 + H, edge - 1 : edge + 1] = 255
+            px = 122 + round(1570 * (t + 0.5) / length)
             cv2.line(frame, (px, 628), (px, 696), (22, 47, 69), 3, cv2.LINE_AA)
             cv2.putText(
                 frame,
                 f"{t:03} / {length - 1:03}",
-                (1103, 651),
+                (1743, 651),
                 cv2.FONT_HERSHEY_DUPLEX,
                 0.83,
                 (23, 47, 70),
@@ -333,43 +358,111 @@ def render(task):
     return info
 
 
+def closeups(shade, path, raw, betas, b, g, event):
+    pair, l, h = event
+    t = (l + h) // 2
+    meshes = []
+    for j, shape in enumerate([betas, b, b]):
+        parts = []
+        for i, side in enumerate(pair):
+            hand = Hand(g[i], shape[i], side)
+            v, _ = hand(torch.tensor(raw[j, t : t + 1, :, i * 3 : i * 3 + 3]))
+            parts.append((v.numpy()[0] * 1000, hand.faces, hand.active))
+        meshes.append(parts)
+    centers = np.stack(
+        [np.concatenate([v[idx] for v, _, idx in parts]).mean(0) for parts in meshes]
+    )
+    # Use a common center and scale across versions. A second angle reveals occlusion.
+    mid = centers.mean(0)
+    a, c = [v[idx].mean(0) for v, _, idx in meshes[-1]]
+    az = np.arctan2((a - c)[0], (a - c)[2]) + np.deg2rad(75)
+    for view, angle in enumerate([az, az + np.deg2rad(150)]):
+        el = np.deg2rad(20)
+        right = [np.cos(angle), 0, -np.sin(angle)]
+        front = [np.sin(angle) * np.cos(el), np.sin(el), np.cos(angle) * np.cos(el)]
+        basis = np.stack([right, np.cross(right, front), front], axis=1)
+        bounds = (
+            np.concatenate([v[idx] - mid for parts in meshes for v, _, idx in parts])
+            @ basis
+        )
+        scale = min(
+            450 / max(140, abs(bounds[:, 0]).max()),
+            340 / max(105, abs(bounds[:, 1]).max()),
+        )
+        for j, parts in enumerate(meshes):
+            vertices = np.concatenate([v for v, _, _ in parts])
+            points = np.ascontiguousarray(
+                (vertices - mid) @ basis * scale + [480, 360, 0], dtype="f"
+            )
+            faces = np.ascontiguousarray(
+                np.vstack([parts[0][1], parts[1][1] + len(parts[0][0])]), dtype=np.int32
+            )
+            image = np.full((720, 960, 3), [233, 240, 245], dtype=np.uint8)
+            shade(
+                960,
+                720,
+                len(faces),
+                len(parts[0][1]),
+                points.ctypes.data,
+                len(points),
+                faces.ctypes.data,
+                image.ctypes.data,
+                12,
+                scale,
+            )
+            Image.fromarray(image).resize((480, 360), Image.Resampling.LANCZOS).save(
+                path.with_suffix(f".{view}.{j}.jpg"), quality=92
+            )
+
+
 def make_page(folder):
-    """Upgrade the still comparison page, retaining its embedded hand views."""
     out = folder / "full"
     path = folder / "results.html"
-    source = folder / "stills-original.html"
-    if not source.exists():
-        source.write_bytes(path.read_bytes())
-    rows, _ = json.JSONDecoder().raw_decode(
-        source.read_text().split("const rows=", 1)[1]
-    )
     alerts = json.loads((folder / "transitions.json").read_text())
-    for entry in rows:
-        k = entry["id"]
+    results = json.loads((folder / "checked/verified/selection.json").read_text())[
+        "results"
+    ]
+    rows = []
+    for k, name in enumerate(
+        Path("configs/interx_palm100.txt").read_text().splitlines()
+    ):
         movie = json.loads((out / f"{k:02}.json").read_text())
-        assert entry["name"] == movie["name"][:16]
-        assert entry["kept"] == sum(h - l for l, h in movie["kept"])
-        assert (out / f"{k:02}.mp4").is_file()
-        entry.update(
-            {
-                a: movie[a]
-                for a in [
-                    "after",
-                    "before",
-                    "contact",
-                    "differences",
-                    "edits",
-                    "plan",
-                    "candidate",
-                    "frames",
-                    "fps",
-                ]
-            }
+        assert movie["name"] == name and (out / f"{k:02}.mp4").is_file()
+        selection = results[name]
+        movie["kept"] = sum(h - l for l, h in movie["kept"])
+        assert movie["kept"] == (selection if isinstance(selection, int) else 0)
+        movie["status"] = (
+            "保留"
+            if movie["kept"]
+            else {
+                "semantic review": "语义复核",
+                "review": "待复核",
+                "error": "不可达",
+                "skip": "跳过",
+                "no labels": "无可用帧",
+                "outside contact": "其他部位相交",
+            }[selection]
         )
-        entry["warnings"] = alerts.get(str(k), [])
+        if (
+            not movie["candidate"]
+            and "A016" in name
+            and not json.loads((folder / "release" / f"{name}.json").read_text())[
+                "review"
+            ]["certain"]
+        ):
+            movie["status"] = "语义复核"
+        movie["name"] = name[:16]
+        movie["warnings"] = alerts.get(str(k), [])
+        movie["images"] = []
+        if movie["plan"]:
+            for view in range(2):
+                paths = [out / f"{k:02}.{view}.{j}.jpg" for j in range(3)]
+                assert all(p.is_file() for p in paths)
+                movie["images"].append([str(p.relative_to(folder)) for p in paths])
+        rows.append(movie)
     template = Path(__file__).with_name("palm_playback.html").read_text()
     preview = out / "preview.txt"
-    preview.write_text("".join(f"file '{i:02}.mp4'\n" for i in (2, 37, 80, 98)))
+    preview.write_text("".join(f"file '{i:02}.mp4'\n" for i in (40, 4, 26, 98)))
     subprocess.run(
         [
             "ffmpeg",
@@ -397,12 +490,26 @@ def make_page(folder):
         )
     )
     temp.replace(path)
+    # Preserve the existing entry point when publishing the revised trial.
+    if folder.name == "intent" and folder.parent.name == "palm15":
+        entry = folder.parent / "results.html"
+        if entry.exists() and not (folder.parent / "before-intent.html").exists():
+            (folder.parent / "before-intent.html").write_bytes(entry.read_bytes())
+        tmp = entry.with_suffix(".partial.html")
+        tmp.write_text(
+            path.read_text().replace(
+                '<meta charset="utf-8">',
+                '<meta charset="utf-8"><base href="intent/">',
+                1,
+            )
+        )
+        tmp.replace(entry)
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--folder", type=Path, default=Path("output/palm15"))
-    parser.add_argument("--previous", type=Path, default=Path("output/palm100/run4"))
+    parser.add_argument("--folder", type=Path, default=Path("output/palm15/intent"))
+    parser.add_argument("--previous", type=Path, default=Path("output/palm15/release"))
     parser.add_argument("--ids", type=int, nargs="+")
     parser.add_argument("--workers", type=int, default=12)
     parser.add_argument(
@@ -430,6 +537,7 @@ def main():
         ],
         check=True,
     )
+    crops()
     torch.set_num_threads(1)
     tasks = [
         (i, names[i], args.folder, args.previous, out)

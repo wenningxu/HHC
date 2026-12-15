@@ -3,28 +3,43 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Inter-X · 双人全身动作对比</title>
 <style>
-*{box-sizing:border-box}body{margin:0 auto;padding:16px 22px 42px;max-width:1240px;color:#173149;background:#fff;font:15px/1.55 system-ui,sans-serif}h1{font-size:22px;margin:0}h3{font-size:16px;margin:8px 0}header,nav,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}header{padding-bottom:10px;border-bottom:1px solid #dfe6eb;margin-bottom:10px}button,select,a{border:0;border-radius:7px;background:#edf2f6;color:#173149;padding:7px 11px;cursor:pointer;text-decoration:none;font:inherit}button:hover,a:hover{background:#d3e3ec}button.active,button[aria-pressed=true]{background:#17455a;color:white}button:disabled{opacity:.45;cursor:auto}strong{color:#04796a}small,footer,p{color:#53697d}p{margin:6px 0}small,footer{font-size:13px}video{display:block;width:100%;max-height:66vh;aspect-ratio:16/9;background:#eef3f7}#control{margin:8px auto}#control div,.group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#control button{font-size:14px}#seek{width:100%;margin:5px 0 0;accent-color:#04796a;cursor:pointer}#frame{font-variant-numeric:tabular-nums}#warn button{color:#943a27;background:#ffefe8}#list{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:10px 0}#list button{padding:5px 1px;position:relative}#list .kept:not(.active){background:#ddf2eb}#list .flag:after{content:"";background:#d25d32;width:6px;height:6px;position:absolute;right:3px;top:3px;border-radius:50%}.row{margin:9px 0}#msg{white-space:pre-line;color:#405e76;margin-top:8px}#view{display:grid;grid-template-columns:1fr 1fr;gap:8px;text-align:center}#view img{display:block;width:100%;margin-top:5px}#details{background:#f6f9fb;padding:12px 16px;border-radius:10px;margin:12px 0}#warn,#events{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0}#details button{padding:4px 8px}#events button{background:#e0eeef;color:#086a67}footer{margin-top:12px}#still[hidden],#motion[hidden]{display:none}#error{color:#a5382b}@media(max-width:780px){body{padding:10px;font-size:14px}header{gap:10px}h1{font-size:18px}#list{grid-template-columns:repeat(10,1fr)}button,select,a{padding:6px 7px}#control div{gap:4px}#details{padding:8px}}
+*{box-sizing:border-box}body{margin:0 auto;padding:16px 22px 42px;max-width:1440px;color:#173149;background:#fff;font:15px/1.55 system-ui,sans-serif}h1{font-size:22px;margin:0}h3{font-size:16px;margin:8px 0}header,nav,.row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:5px}header{padding-bottom:10px;border-bottom:1px solid #dfe6eb;margin-bottom:10px}button,select,a{border:0;border-radius:7px;background:#edf2f6;color:#173149;padding:7px 11px;cursor:pointer;text-decoration:none;font:inherit}button:hover,a:hover{background:#d3e3ec}button.active,button[aria-pressed=true]{background:#17455a;color:white}button:disabled{opacity:.45;cursor:auto}strong{color:#04796a}small,footer,p{color:#53697d}p{margin:6px 0}small,footer{font-size:13px}video{display:block;width:100%;max-height:66vh;aspect-ratio:8/3;background:#eef3f7}#control{margin:8px auto}#control div,.group{display:flex;align-items:center;gap:5px;flex-wrap:wrap}#control button{font-size:14px}#seek{width:100%;margin:5px 0 0;accent-color:#04796a;cursor:pointer}#frame{font-variant-numeric:tabular-nums}#warn button{color:#943a27;background:#ffefe8}#list{display:grid;grid-template-columns:repeat(20,1fr);gap:5px;margin:10px 0}#list button{padding:5px 1px;position:relative}#list .kept:not(.active){background:#ddf2eb}#list .flag:after{content:"";background:#d25d32;width:6px;height:6px;position:absolute;right:3px;top:3px;border-radius:50%}.row{margin:9px 0}#msg{white-space:pre-line;color:#405e76;margin-top:8px}#view{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}#view img{display:block;width:100%;margin-top:5px}#details{background:#f6f9fb;padding:12px 16px;border-radius:10px;margin:12px 0}#warn,#events{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:4px 0}#details button{padding:4px 8px}#events button{background:#e0eeef;color:#086a67}footer{margin-top:12px}#still[hidden],#motion[hidden]{display:none}#error{color:#a5382b}@media(max-width:780px){body{padding:10px;font-size:14px}header{gap:10px}h1{font-size:18px}#list{grid-template-columns:repeat(10,1fr)}button,select,a{padding:6px 7px}#control div{gap:4px}#details{padding:8px}}
+#intent{white-space:pre-line;color:#07685c;font-variant-numeric:tabular-nums}
+#stats{font-weight:600;margin-bottom:3px}
+@media(max-width:680px){#view{grid-template-columns:1fr}#view img{max-width:460px;margin:0 auto}#head{font-size:14px}#intent{font-size:13px}}
 </style>
-<header><h1>Inter-X　双人全身动作对比</h1><div class="group"><button id="demo">连续击掌 37</button><button id="grip">掰手腕 98</button><a href="sequence-comparison.mp4">四段连播 ↗</a></div></header>
-<nav><div class="group"><select id="act" aria-label="动作"><option>所有动作</option><option>击掌</option><option>掰手腕</option></select><select id="pick" aria-label="结果"><option>全部结果</option><option>保留</option><option>过渡复查</option><option>几何复核</option><option>语义复核</option><option>其他部位相交</option><option>不可达</option><option>跳过</option></select><span id="count"></span></div><div class="group"><button id="prev">上一条</button><button id="next">下一条</button><button id="body" aria-pressed="true">全身视频</button><button id="hands" aria-pressed="false">手部定格</button></div></nav>
+<header><h1>Inter-X　原动作与手部修正</h1><div class="group"><button id="side">侧向击掌 40</button><button id="demo">双手击掌 26</button><button id="grip">掰手腕 98</button><a href="sequence-comparison.mp4">四段连播 ↗</a></div></header>
+<nav><div class="group"><select id="act" aria-label="动作"><option>所有动作</option><option>击掌</option><option>掰手腕</option></select><select id="pick" aria-label="结果"><option>全部结果</option><option>保留</option><option>过渡复查</option><option>待复核</option><option>无可用帧</option><option>语义复核</option><option>其他部位相交</option><option>不可达</option><option>跳过</option></select><span id="count"></span></div><div class="group"><button id="prev">上一条</button><button id="next">下一条</button><button id="body" aria-pressed="true">全身视频</button><button id="hands" aria-pressed="false">手部定格</button></div></nav>
 <div class="row"><h3 id="head"></h3><span id="frame"></span></div>
 <section id="motion">
 <video id="movie" muted playsinline autoplay loop preload="auto"></video>
 <p id="error" hidden>浏览器无法播放。请保留 full 文件夹与网页的相对位置，或打开下方 MP4。</p>
 <input type="range" id="seek" step="1" min="0" value="0" aria-label="定位帧">
 <div id="control" class="row"><div><button id="play">暂停</button><button id="back">前一帧</button><button id="step">后一帧</button><select id="rate" aria-label="播放速度"><option value="1">原速</option><option value="0.5">0.5 倍</option><option value="0.25">0.25 倍</option></select><label><input id="loop" type="checkbox" checked> 循环</label></div>
-<div><button id="screen">全屏</button><a id="download" download>下载 MP4</a></div></div>
+<div><button id="focus" aria-pressed="false">慢放接触前后</button><button id="screen">全屏</button><a id="download" download>下载 MP4</a></div></div>
 </section>
 <section id="still" hidden><div class="row"><span id="caption"></span><button id="flip">切换视角</button></div><div id="view"></div></section>
-<div id="details"><div id="stats"></div><div id="events"></div><div id="warn"></div><p id="note"></p></div>
-<div class="row"><b>动作列表</b><small>浅绿为训练入选，橙点为接触时段外需复查，深色为当前动作。</small></div>
+<div id="details"><div id="stats"></div><div id="intent"></div><div id="events"></div><div id="warn"></div><p id="note"></p></div>
+<div class="row"><b>动作列表</b><small>浅绿为标签入选，橙点为接触时段外需复查，深色为当前动作。</small></div>
 <div id="list"></div>
-<details><summary>手对、原始输入与本轮接触统计</summary><div id="msg"></div></details>
-<footer>两列使用同一相机、体型和帧号。绿色时间条表示本轮相对 SSP62 输入有改动，橙色为计划接触。帧号从 0 开始。L 和 R 依次标示蓝、橙两人的左右手。过渡复查只覆盖入选动作中计划过的手对，按三角形相交及顶点压入估计大于 5 mm 标记。仅展示已保存的训练片段和人体网格，场景物体未建模。空格播放或暂停，左右方向键切换动作，逗号和句号逐帧查看。</footer>
+<details><summary>接触帧与原始录制帧号</summary><div id="msg"></div></details>
+<footer>左列按原体型重建 Inter-X 动作。中、右两列使用相同的 SSP62 体型。击掌按旧版和本轮比较，掰手腕按换体型输入和既有结果比较。绿色条表示相对换体型输入的修改，橙色为计划接触。角度按原动作与对应版本的手腕世界旋转计算，按蓝、橙顺序列出。L、R 表示各自的左手和右手。过渡复查标出入选片段中计划手对疑似压入超过 5 mm 的帧。视频只覆盖共同片段，场景物体未建模。空格播放或暂停，左右方向键换动作，逗号和句号逐帧。</footer>
 <script>
 const rows=INSERT_ROWS;
 const el=id=>document.getElementById(id), movie=el('movie');
-let list=rows,i=Math.max(0,rows.findIndex(r=>r.id===Number(location.hash.slice(1)||37))),v=0,mode='body';
+let list=rows,i=Math.max(0,rows.findIndex(r=>r.id===Number(location.hash.slice(1)||40))),v=0,mode='body';
+let focusRange=null,center=0;
+function clearFocus(){
+ focusRange=null;el('focus').setAttribute('aria-pressed','false');
+ movie.playbackRate=Number(el('rate').value);movie.loop=el('loop').checked;
+}
+el('focus').onclick=()=>{
+ if(focusRange){clearFocus();return}
+ const r=now();if(!r||!r.plan.length)return;
+ focusRange=[Math.max(0,center-14)/r.fps,Math.min(r.frames,center+15)/r.fps];
+ el('focus').setAttribute('aria-pressed','true');movie.loop=true;
+ movie.currentTime=focusRange[0];movie.playbackRate=.25;movie.play().catch(()=>{});
+};
 const pad=n=>String(n).padStart(2,'0'), now=()=>list[i], total=a=>a.reduce((s,[l,h])=>s+h-l,0);
 function refresh(t=movie.currentTime){
  const r=now();if(!r)return;
@@ -33,7 +48,7 @@ function refresh(t=movie.currentTime){
 }
 function jump(k){
  if(!now())return;
- setMode('body');movie.pause();k=Math.min(now().frames-1,Math.max(0,k));
+ clearFocus();setMode('body');movie.pause();k=Math.min(now().frames-1,Math.max(0,k));
  movie.currentTime=(k+.35)/now().fps;refresh(movie.currentTime);
 }
 function step(delta){jump(Number(el('seek').value)+delta)}
@@ -41,34 +56,40 @@ function toggle(){if(movie.paused)movie.play().catch(()=>{});else movie.pause()}
 function setMode(m){
  mode=m;el('motion').hidden=m!=='body';el('still').hidden=m==='body';
  ['body','hands'].forEach(id=>el(id).setAttribute('aria-pressed',String(m===id)));
- if(m==='hands')movie.pause()
+ if(m==='hands'){clearFocus();movie.pause()}
 }
 function detail(){
  const r=now();if(!r)return;
- el('view').innerHTML=r.images[v]?.map((src,j)=>'<div><b>'+(j?r.after:r.before)+'</b><img src="'+src+'"></div>').join('')||'';
- el('caption').innerText=r.info;el('flip').disabled=!r.images.length;
+ el('view').innerHTML=r.images[v]?.map((src,j)=>'<div><b>'+r.labels[j]+'</b><img src="'+src+'"></div>').join('')||'';
+ if(r.plan.length){const [s,l,h]=r.plan[0];el('caption').innerText='第一对手 '+s+' · 第 '+Math.floor((l+h)/2)+' 帧'}else el('caption').innerText='';el('flip').disabled=!r.images.length;
 }
 function ticket(container,title,k){
- const b=document.createElement('button');b.innerText=title;b.onclick=()=>jump(k);container.appendChild(b)
+ const b=document.createElement('button');b.innerText=title;b.onclick=()=>{center=k;jump(k)};container.appendChild(b)
 }
 function show(){
- const r=now();el('list').innerHTML='';el('count').innerText=list.length+' 条';
+ clearFocus();const r=now();el('list').innerHTML='';el('count').innerText=list.length+' 条';
  list.forEach((t,j)=>{const b=document.createElement('button');b.className=(t.kept?'kept ':'')+(t.warnings.length?'flag ':'')+(i===j?'active':'');b.innerText=pad(t.id);b.title=t.name;b.onclick=()=>{i=j;show()};el('list').appendChild(b)});
  el('head').innerText=r?[pad(r.id),r.action,r.name,r.status,r.kept?r.kept+' 帧标签':''].join('　'):'该组合无记录';
  ['motion','details','still'].forEach(id=>el(id).hidden=true);
  el('msg').innerText='';el('frame').innerText='';movie.pause();if(!r)return;
- history.replaceState(null,'','#'+r.id);
+ history.replaceState(null,'',location.href.split('#')[0]+'#'+r.id);
  el('error').hidden=true;movie.src='full/'+pad(r.id)+'.mp4';el('download').href=movie.src;
  el('seek').max=r.frames-1;el('seek').value=0;movie.playbackRate=Number(el('rate').value);
+ center=r.plan.length?Math.floor((r.plan[0][1]+r.plan[0][2])/2):0;
+ el('focus').disabled=!r.plan.length;
  el('hands').disabled=!r.images.length;el('details').hidden=false;
  setMode(r.images.length?mode:'body');detail();refresh(0);
- const edits=total(r.edits),changes=total(r.differences);
- el('stats').innerText=r.candidate?'本轮修改 '+edits+' 帧，左右两列有 '+changes+' 帧姿态不同。'+(r.kept?'训练保留 '+r.kept+' 帧。':'未用于训练。'):'无本轮候选，右侧仅显示输入。';
+ const edits=total(r.edits);
+ el('stats').innerText=r.candidate?(r.action==='击掌'?'本轮修正 ':'掰手腕沿用上版，修改 ')+edits+' 帧。'+(r.kept?'保留 '+r.kept+' 帧接触标签。':'未入选标签。'):'未采纳修正，右列显示换体型输入。';
+ el('intent').innerText=r.intent.map((v,i)=>{
+   const fmt=a=>a.map(z=>z.center_deg.toFixed(1)+'°').join(' / ');
+   const [s,l,h]=r.plan[i];return s+' 第 '+Math.floor((l+h)/2)+' 帧　手部朝向误差　'+(v.old?'旧版 '+fmt(v.old)+'　→　':'')+'本轮 '+fmt(v.new)
+ }).join('\n');
  el('events').innerText=r.plan.length?'计划接触　':'';
- for(let [s,l,h] of r.plan)ticket(el('events'),s+' '+l+'–'+(h-1),Math.floor((l+h)/2));
+ for(let [s,l,h] of r.plan)ticket(el('events'),s+' '+l+(h===l+1?'':'–'+(h-1)),Math.floor((l+h)/2));
  el('warn').innerText=r.warnings.length?'过渡复查　':'';
  for(let w of r.warnings)ticket(el('warn'),w.pair+' 第 '+w.frame+' 帧 · '+w.peak.toFixed(1)+' mm',w.frame);
- el('note').innerText=r.desc;el('msg').innerText=r.events.join('\n');
+ el('note').innerText=r.desc;el('msg').innerText='片段帧 0–'+(r.frames-1)+' 对应原始帧 '+r.start+'–'+(r.start+r.frames-1)+'。帧号从 0 开始。\n'+r.plan.map(([s,l,h])=>s+'　片段 '+l+'–'+(h-1)+' 帧，原始 '+(l+r.start)+'–'+(h+r.start-1)+' 帧').join('\n');
  movie.autoplay=mode==='body';if(mode==='body')movie.play().catch(()=>{});
 }
 function filter(){
@@ -79,14 +100,20 @@ function move(d){if(list.length){i=(i+list.length+d)%list.length;show()}}
 el('act').onchange=el('pick').onchange=filter;el('prev').onclick=()=>move(-1);el('next').onclick=()=>move(1);
 el('body').onclick=()=>{setMode('body');movie.play().catch(()=>{})};el('hands').onclick=()=>setMode('hands');el('flip').onclick=()=>{v=1-v;detail()};
 el('play').onclick=movie.onclick=toggle;el('seek').oninput=e=>jump(Number(e.target.value));el('step').onclick=()=>step(1);el('back').onclick=()=>step(-1);
-el('loop').onchange=e=>movie.loop=e.target.checked;el('rate').onchange=e=>movie.playbackRate=Number(e.target.value);
+el('loop').onchange=el('rate').onchange=clearFocus;
 el('screen').onclick=()=>{movie.controls=true;movie.requestFullscreen().catch(()=>{movie.controls=false})};
 document.onfullscreenchange=()=>movie.controls=!!document.fullscreenElement;
 movie.onloadedmetadata=()=>{movie.playbackRate=Number(el('rate').value);refresh()};movie.onerror=()=>el('error').hidden=false;
 movie.onplay=()=>{el('play').innerText='暂停';if(mode!=='body')movie.pause()};movie.onpause=()=>el('play').innerText='播放';
 movie.onseeked=()=>refresh();
-function tick(){if(!movie.paused)refresh();requestAnimationFrame(tick)}
-el('demo').onclick=()=>pick(37);el('grip').onclick=()=>pick(98);
+function tick(){
+ if(!movie.paused){
+   if(focusRange&&!movie.seeking&&(movie.currentTime>=focusRange[1]||movie.currentTime<focusRange[0]-.01))movie.currentTime=focusRange[0];
+   refresh()
+ }
+ requestAnimationFrame(tick)
+}
+el('side').onclick=()=>pick(40);el('demo').onclick=()=>pick(26);el('grip').onclick=()=>pick(98);
 document.onkeydown=e=>{if(['INPUT','SELECT'].includes(e.target.tagName)||document.fullscreenElement)return;
 if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);
 if(mode!=='body')return;if(e.key===' '){e.preventDefault();toggle()}if(e.key===',')step(-1);if(e.key==='.')step(1)};

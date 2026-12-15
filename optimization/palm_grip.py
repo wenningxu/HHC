@@ -222,7 +222,16 @@ def linear(hs, meshes, grip, clearance=0.2, context=False, support=False, arm_ga
     return [np.concatenate(z) for z in zip(*rows)]
 
 
-def fit(hs, grip, posed=None, context=False, retry=None, start=None, arm_gap=0.0):
+def fit(
+    hs,
+    grip,
+    posed=None,
+    context=False,
+    retry=None,
+    start=None,
+    arm_gap=0.0,
+    strike_frame=None,
+):
     # Six wrist variables plus fifteen axis-angle corrections per hand.
     pos, mats, f = seed(grip)
     if start is not None:
@@ -254,6 +263,10 @@ def fit(hs, grip, posed=None, context=False, retry=None, start=None, arm_gap=0.0
             pos[i, 2] *= -1
             mats[i] = np.diag([1, 1, -1]) @ mats[i] @ np.diag([-1, 1, 1])
             f[i, :, 1:] *= -1
+    if strike_frame is not None:
+        if grip or posed is not None:
+            raise ValueError("strike initial pose only")
+        pos, mats = strike_frame
     sc = np.r_[
         [5, 4, 6],
         [0.06, 0.06, 0.06],
@@ -329,7 +342,7 @@ def interp(a, b, t):
     return R.from_rotvec(R.from_matrix(b @ a.T).as_rotvec() * t).as_matrix() @ a
 
 
-def ik(j, a, goal, rot, side=1, guide=None):
+def ik(j, a, goal, rot, side=1, guide=None, twist_share=0.85):
     s, e, w = j[[16 + side, 18 + side, 20 + side]]
     shoulder, elbow_id, collar = 16 + side, 18 + side, 13 + side
     upper = e - s
@@ -352,7 +365,7 @@ def ik(j, a, goal, rot, side=1, guide=None):
     twist = 2 * np.arctan2(q[:3] @ axis, q[3])
     if abs(twist) > np.pi:
         twist -= np.copysign(2 * np.pi, twist)
-    fore = R.from_rotvec(axis * twist * 0.85).as_matrix() @ fore
+    fore = R.from_rotvec(axis * twist * twist_share).as_matrix() @ fore
     return np.stack([a[collar].T @ shoulder_rot, shoulder_rot.T @ fore, fore.T @ rot])
 
 

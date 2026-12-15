@@ -98,7 +98,7 @@ def frames(j, a, hs, center, grip, mode):
     return w, e, s, mid, pole, center if grip else None, bases
 
 
-def pose_at(x, t, hs, j, a, geometry, params, spread=0.0):
+def pose_at(x, t, hs, j, a, geometry, params, spread=0.0, twist_share=0.85):
     w, e, s, mid, pole, reference, bases = geometry
     pos, mats, f = params
     base = bases[t]
@@ -123,7 +123,15 @@ def pose_at(x, t, hs, j, a, geometry, params, spread=0.0):
             ids = [16 + h.side, 18 + h.side, h.wrist]
             arm[ids] = j[i, reference, ids] - j[i, reference, ids[0]] + j[i, t, ids[0]]
             angles[ids] = a[i, reference, ids]
-        rot = ik(arm, angles, targets[i] + common, base @ mats[i], h.side, pole[i, t])
+        rot = ik(
+            arm,
+            angles,
+            targets[i] + common,
+            base @ mats[i],
+            h.side,
+            pole[i, t],
+            twist_share,
+        )
         p[[16 + h.side, 18 + h.side, h.wrist]] = R.from_matrix(rot).as_rotvec()
         p[h.start : h.start + 15] = f[i]
     return posed
@@ -268,7 +276,7 @@ def stabilize(x, b, g, event, mode):
     return y, j, a
 
 
-def polish(params, x, center, hs, j, a, geo):
+def polish(params, x, center, hs, j, a, geo, twist_share=0.85):
     """Close real inner-palm gaps with a small shared rigid correction.
 
     Differentiate against the actual two posed surfaces. The six variables
@@ -279,7 +287,9 @@ def polish(params, x, center, hs, j, a, geo):
     pos = pos.copy()
     mats = mats.copy()
     for _ in range(12):
-        pose = pose_at(x, center, hs, j, a, geo, (pos, mats, f))
+        pose = pose_at(
+            x, center, hs, j, a, geo, (pos, mats, f), twist_share=twist_share
+        )
         points = []
         derivatives = []
         for i, h in enumerate(hs):
