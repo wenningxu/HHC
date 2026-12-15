@@ -1,0 +1,190 @@
+{
+  "G004T012A028R004__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": true,
+    "reason": "原段双右腕先合拢，腕距中位146毫米。乙左手约60帧后快速靠向握点，文字也提到双手，疑有助握。"
+  },
+  "G009T005A028R002__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": false,
+    "extra": false,
+    "reason": "两右腕均抬起，但两段腕距中位249、282毫米，后段甲左手几乎不动，反而与乙右腕更近。难确认右掌互握。"
+  },
+  "G012T005A028R017__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "两右腕在原段同向下压后分开，左手均远离。双右手网格仍有明显间隙，手别明确。"
+  },
+  "G012T005A028R018__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "22帧后两右腕合拢再一同下压。甲左手停在桌边，前段短暂交叉靠近不构成掰腕。"
+  },
+  "G014T005A028R018__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "双右腕同步抬高、侧压，腕距中位122毫米。甲左手前期支撑，后段与乙右手擦近，需检查碰撞。"
+  },
+  "G015T005A028R016__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "双方仅右前臂抬起对抗，左手低位支撑。原段中后部右手间隙增大，无换手迹象。"
+  },
+  "G015T005A028R017__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": true,
+    "reason": "甲右腕同时靠近乙左右腕，中位距离143、151毫米，两组手网格均持续靠近，需三手握持。"
+  },
+  "G020T005A028R020__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "原0至33帧基本静止，双右腕相距约454毫米。89帧起右腕距降至133毫米，随后持续靠近并抬起，较早的交叉靠近已结束。",
+    "window": [
+      89,
+      150
+    ]
+  },
+  "G022T008A028R013__shapeaug_s00000123": {
+    "pair": null,
+    "certain": false,
+    "extra": true,
+    "reason": "四腕均高于肘并同步摆动，两组交叉腕距均小于对应同侧，且左对右手网格更近，原左对左不足以描述双手对抗。"
+  },
+  "G022T008A028R014__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": true,
+    "extra": false,
+    "reason": "只有双左腕同步侧移再分开，腕距中位132毫米，掌面持续接近。乙左腕后期降到肘下，原手对仍明确。"
+  },
+  "G027T006A028R004__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "14帧后双右腕抬起，腕距中位155毫米，网格持续靠近。首段短暂接近属于准备动作。"
+  },
+  "G028T006A028R022__shapeaug_s00000123": {
+    "pair": null,
+    "certain": false,
+    "extra": false,
+    "reason": "两段均为手势交流，最近的交叉腕距中位仍超460毫米，没有持续同侧握持。"
+  },
+  "G029T006A028R018__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "双右腕先靠拢再同步压低，甲左手大致停留原位，约78至96帧与乙右手擦近，未见主动叠握。"
+  },
+  "G029T006A028R019__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": false,
+    "extra": true,
+    "reason": "文字称先左手后双手。原段甲右腕与乙左腕中位147毫米，比双左腕228毫米更近，单独左手握姿存疑。"
+  },
+  "G031T006A028R017__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "18帧起两右腕抬起并侧摆，左手低位或支撑。109帧后另有短暂靠近，主段手对明确。"
+  },
+  "G032T005A028R016__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": true,
+    "reason": "乙右腕同时靠近甲左右腕，中位93、99毫米，且三腕均高于肘。双手摇握不能只处理右手对。"
+  },
+  "G032T005A028R017__shapeaug_s00000123": {
+    "pair": null,
+    "certain": false,
+    "extra": true,
+    "reason": "甲右与乙左手网格持续接近，另一交叉对也同时推移。原双右手无法描述双手推握。"
+  },
+  "G032T005A028R018__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": true,
+    "extra": false,
+    "reason": "原段双左腕持续靠近并共同内压，甲右手早期静止，约114帧起短暂擦近乙左手后移开。"
+  },
+  "G036T005A028R018__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": false,
+    "extra": true,
+    "reason": "甲右先接近乙左，甲左随后加入，甲右与乙左腕距中位仅76毫米。文字手别与骨架有出入，不能单用双左手。"
+  },
+  "G037T005A028R017__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": true,
+    "extra": true,
+    "reason": "双左手先接近，乙右手随后叠上并与两左手同步下压。原左手对仅覆盖部分动作。"
+  },
+  "G042T006A028R018__shapeaug_s00000123": {
+    "pair": null,
+    "certain": false,
+    "extra": true,
+    "reason": "甲左与乙双手网格持续靠近，甲右随后也移入，四腕共同摆动。原双左手即使几何通过也未覆盖多手动作。"
+  },
+  "G047T005A028R020__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "只有双右腕靠近并在末段分离，双左臂下垂。原右手对明确，但网格间隙大且甲前臂偏平。"
+  },
+  "G051T005A028R016__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": true,
+    "extra": false,
+    "reason": "两左腕同时抬起后下压，掌部持续接近。甲右手基本不动，约102帧与乙左手短暂擦近。"
+  },
+  "G051T005A028R017__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "双右腕由远到近再分离，中段双腕高于肘，约65至85帧腕距约170毫米，左右交叉和双左腕始终较远。原段两端间隙较大。"
+  },
+  "G053T006A028R019__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": true,
+    "extra": false,
+    "reason": "全段双左腕高于肘并持续靠近，另一侧手臂虽有移动，未靠近握点。原手对与时段均支持。"
+  },
+  "G055T005A028R020__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": true,
+    "reason": "甲右同时靠近乙双手，乙左腕与甲右腕中位仅67毫米，网格持续贴近。原双右手几何通过仍缺少乙左手。"
+  },
+  "G055T005A028R022__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": true,
+    "reason": "甲双手同时围向乙右手，两组腕距中位约160毫米，甲左手与乙右手网格更近，不能忽略助握。"
+  },
+  "G056T005A028R014__shapeaug_s00000123": {
+    "pair": "LL",
+    "certain": false,
+    "extra": true,
+    "reason": "乙左腕同时靠近甲左右腕，与甲右腕中位仅72毫米。文字所称双右手相距很远，原双左手也只覆盖部分接触。"
+  },
+  "G056T005A028R017__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "文字称左手，实测双左腕中位相距约1米，仅双右腕抬起靠近后共同下压，支持原右手对。"
+  },
+  "G059T004A028R022__shapeaug_s00000123": {
+    "pair": "RR",
+    "certain": true,
+    "extra": false,
+    "reason": "原开头双右腕相距约460毫米且静止。29至30帧网格间隙由11降至1毫米，136至138帧由2增至54毫米，随后持续分离。",
+    "window": [
+      29,
+      137
+    ]
+  }
+}

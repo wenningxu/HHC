@@ -12,7 +12,9 @@ from igl.copyleft import cgal
 from smplx.lbs import lbs
 
 from optimization.mesh_contact import Hand, model
+from optimization.palm_grip import prep
 from tools.interx_mesh_contact import DONOR, read_train
+from tools.trial_interx_palm import evaluate
 
 
 def outside_hits(raw, b, g, hands):
@@ -56,6 +58,7 @@ def collect(row, src, dst):
     assert np.array_equal(x[:, 55], y[:, 55]) and np.isfinite(y).all()
     mask = np.zeros((len(x), 55, 2), bool)
     links = []
+    checks = []
     for event in row["events"]:
         sides, lo, hi = event["event"]
         hs = [Hand(g[i], b[i], s) for i, s in enumerate(sides)]
@@ -70,17 +73,45 @@ def collect(row, src, dst):
             return "no labels"
         if outside_hits(y[kept], b, g, hs):
             return "outside contact"
+        checks.append((kept, hs))
         for t in kept:
             for i, h in enumerate(hs):
+                collar = 13 + h.side
+                sl = slice(3 * i, 3 * i + 3)
+                if not np.array_equal(x[t, collar, sl], y[t, collar, sl]):
+                    mask[t, collar, i] = True
                 mask[t, [16 + h.side, 18 + h.side, *h.joints], i] = True
             links.append([t, hs[0].side, hs[1].side])
-    group = dst.create_group(row["name"])
     target = x.copy()
     np.copyto(
         target[:, :55].reshape(len(x), 55, 2, 3),
         y[:, :55].reshape(len(x), 55, 2, 3),
         where=mask[..., None],
     )
+    # Transition frames on the opposite arm can disappear in the sparse
+    # target. Check the exact pose that the training loader will receive.
+    rejected = set()
+    for kept, hs in checks:
+        if np.array_equal(target[kept], y[kept]):
+            continue
+        if outside_hits(target[kept], b, g, hs):
+            return "outside contact"
+        # SMPL-X pose blend shapes can change the other hand by fractions
+        # of a millimetre. Recheck both hands after sparsification.
+        for h in hs:
+            prep(h)
+        audit = evaluate(target[kept], hs, 0, len(kept), "A028" in row["name"])
+        for t, report in zip(kept, audit):
+            if not report["ok"] or any(m["total_self"] for m in report["actors"]):
+                rejected.add(t)
+    if rejected:
+        if any(not set(kept) - rejected for kept, _ in checks):
+            return "no labels"
+        # Drop the entire time instant so simultaneous hands stay consistent.
+        target[list(rejected)] = x[list(rejected)]
+        mask[list(rejected)] = False
+        links = [link for link in links if link[0] not in rejected]
+    group = dst.create_group(row["name"])
     group["input"] = x
     group["target"] = target
     group["contacts"] = np.array(links, dtype=np.int64)

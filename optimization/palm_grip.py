@@ -131,7 +131,7 @@ def block(h, co, mat, base, param, sc):
     return v[0], ((v[1:] - v[0]) * 1e4).transpose(1, 2, 0)
 
 
-def linear(hs, meshes, grip, clearance=0.2, context=False):
+def linear(hs, meshes, grip, clearance=0.2, context=False, support=False, arm_gap=0.0):
     """Point-to-plane rows differentiate both sides of each closest triangle."""
     rows = []
 
@@ -161,6 +161,10 @@ def linear(hs, meshes, grip, clearance=0.2, context=False):
 
         bad = h.pen[dist[h.pen] < -1.0]
         add(bad, -0.65, 4)
+        if arm_gap:
+            # Keep fingertips on the hand, away from the forearm seam.
+            avoid = h.active[(o.part[o.faces[face[h.active]]] < 0).any(1)]
+            add(avoid[dist[avoid] < arm_gap], arm_gap, 7.0)
         if grip:
             for src in h.fingers:
                 near = src[np.argsort(abs(dist[src]))[:8]]
@@ -168,6 +172,11 @@ def linear(hs, meshes, grip, clearance=0.2, context=False):
             near = h.palm[np.argsort(abs(dist[h.palm]))[:8]]
             add(near, 0.2, 0.72)
         else:
+            if support:
+                # Apply normal forces to true palm-on-palm correspondences.
+                active = h.palm[(o.part[o.faces[face[h.palm]]] == 0).all(1)]
+                target = active[np.argsort(dist[active])[:22]]
+                add(target[dist[target] > 1.35], 0.75, 2.3)
             for side in [-1, 1]:
                 idx = h.palm[(h.coord[h.palm, 2] + 4) * side > 0]
                 add(
@@ -213,9 +222,15 @@ def linear(hs, meshes, grip, clearance=0.2, context=False):
     return [np.concatenate(z) for z in zip(*rows)]
 
 
-def fit(hs, grip, posed=None, context=False):
+def fit(hs, grip, posed=None, context=False, retry=None, start=None, arm_gap=0.0):
     # Six wrist variables plus fifteen axis-angle corrections per hand.
     pos, mats, f = seed(grip)
+    if start is not None:
+        spread, offset, tilt, thumb = start
+        pos[:, 0] *= spread
+        pos[:, 2] *= offset
+        mats = mats @ rx(tilt)
+        f[:, 12, 1] += thumb
     if context and not grip:
         # Extend thumbs away from the facing plane before resolving contact.
         f[:, 12, 2] -= 0.34
@@ -223,6 +238,16 @@ def fit(hs, grip, posed=None, context=False):
         # Start outside the other hand to prevent finger crossings at initialization.
         pos[:, 0] *= 1.32
         f[:, :12:3, 2] -= 0.18
+    if retry is not None and not grip:
+        f[:, 12] = [-0.23, -0.05, -0.18] if retry == 0 else [-0.36, 0.10, -0.23]
+        f[:, 13] = [0, -0.10, -0.08]
+        pos[:, 2] = (
+            np.array([-1.0, 1.0])
+            * [0.0, 4.0, -4.0, 7.0, -7.0, 2.0, -3.0, 0.0, 5.0, -4.0][retry]
+        )
+        if retry >= 5:
+            # Stagger mirrored thumbs instead of forcing a tip-to-tip collision.
+            pos[:, 1] = np.array([-1.0, 1.0]) * [9.0, -9.0, 16.0, -14.0, 4.0][retry - 5]
     for i, h in enumerate(hs):
         if not h.side:
             # Reflect both the world contact frame and local rest axes.
@@ -237,6 +262,9 @@ def fit(hs, grip, posed=None, context=False):
     ]
     if not grip:
         sc[6:42] *= 0.6 if context else 0.38
+    if retry is not None and not grip:
+        sc[42:] *= (0.28 if retry == 0 else 0.52) if posed is None else 0.18
+        sc[:3] *= 1.25
     x = np.zeros((2, 51))
 
     steps = 22 if grip else 35
@@ -273,6 +301,8 @@ def fit(hs, grip, posed=None, context=False):
             grip,
             1.65 if posed is not None else (1.1 if context else 0.2),
             context,
+            retry is not None and retry != 0,
+            arm_gap,
         )
         dx = scipy.linalg.solve(
             jac.T @ jac + np.eye(102) * 4,
@@ -299,7 +329,7 @@ def interp(a, b, t):
     return R.from_rotvec(R.from_matrix(b @ a.T).as_rotvec() * t).as_matrix() @ a
 
 
-def ik(j, a, goal, rot, side=1):
+def ik(j, a, goal, rot, side=1, guide=None):
     s, e, w = j[[16 + side, 18 + side, 20 + side]]
     shoulder, elbow_id, collar = 16 + side, 18 + side, 13 + side
     upper = e - s
@@ -309,6 +339,8 @@ def ik(j, a, goal, rot, side=1):
     if not abs(length2 - length1) < dist < length1 + length2:
         raise ValueError("unreachable wrist")
     line = unit(goal - s)
+    if guide is not None:
+        upper = guide
     pole = unit(upper - (upper @ line) * line)
     proj = (length1**2 - length2**2 + dist**2) / (2 * dist)
     elbow = s + proj * line + np.sqrt(length1**2 - proj**2) * pole
