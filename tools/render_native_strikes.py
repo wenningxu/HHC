@@ -164,7 +164,9 @@ def render(task):
         draw,
         662,
         29,
-        "同体型修复" if not r["issues"] else "同体型候选 · 待复核",
+        "同体型修复"
+        if not r["issues"]
+        else ("同体型候选 · 待复核" if r["events"] else "保留原片 · 未套用击掌"),
         26,
         TEAL,
     )
@@ -178,8 +180,8 @@ def render(task):
     cache = {}
     for rec in r["events"]:
         s, l, h = rec["event"]
-        rec["start"] = max(0, l - 13)
-        rec["stop"] = min(len(x), h + 14)
+        rec["start"] = max(0, l - (17 if "meaning" in r else 13))
+        rec["stop"] = min(len(x), h + (19 if "meaning" in r else 14))
         for t in range(rec["start"], rec["stop"]):
             cache[t] = None
     with encode(out / f"{name}.mp4", 608) as file:
@@ -238,21 +240,25 @@ def build(folder):
         r = json.loads((out / f"{i:02}.json").read_text())
         assert r["name"] == n and (out / f"{i:02}.mp4").is_file()
         rows.append(r)
-    template = Path(__file__).with_name("native_strikes.html").read_text()
+    filename = "contact_phases.html" if "meaning" in rows[0] else "native_strikes.html"
+    template = Path(__file__).with_name(filename).read_text()
     page = template.replace(
         "INSERT_ROWS", json.dumps(rows, ensure_ascii=False).replace("</", r"<\/")
     )
     (folder / "results.html").write_text(page)
-    if folder.name == "native21":
+    if folder.name in ("native21", "phase21"):
         index = folder.parent / "palm15/results.html"
-        backup = index.with_name("before-native.html")
+        index.parent.mkdir(exist_ok=True)
+        backup = index.with_name(
+            "before-native.html" if folder.name == "native21" else "before-phases.html"
+        )
         if index.exists() and not backup.exists():
             backup.write_bytes(index.read_bytes())
         temp = index.with_suffix(".partial.html")
         temp.write_text(
             page.replace(
                 '<meta charset="utf-8">',
-                '<meta charset="utf-8"><base href="../native21/">',
+                f'<meta charset="utf-8"><base href="../{folder.name}/">',
                 1,
             )
         )
