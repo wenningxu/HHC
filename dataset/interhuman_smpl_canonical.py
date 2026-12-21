@@ -229,6 +229,18 @@ class CanonicalVQWindows(Dataset):
     #  - 归一化统计量来自全部训练窗口（未增强、仅规范化），而非整段世界坐标动作；
     #  - val 裁剪同官方 InterGen（长的随机 300 帧窗口、短的从头取），而非 legacy 的中心裁剪。
 
+    feature_dim = 276
+    interval_start = 276  # subclasses may append channels defined only on t -> t+1
+
+    def features(self, motion, beta, fk):
+        return to_view(motion, beta, fk)
+
+    def normalize(self, x):
+        x = (x - self.mean.to(x)) / self.std.to(x)
+        if self.interval_start < self.feature_dim:
+            x[..., -1, self.interval_start:] = 0
+        return x
+
     def __init__(self, root, split, fk, window=64, stats=None, augment=True, seed=123, floor=False, min_frames=None, stats_device=None):
         self.root, self.window, self.augment, self.seed, self.fk = Path(root), window, augment, seed, fk
         # floor=True：官方逐人落地；min_frames<window：16..63 帧短动作取整段 floor4 作为一个窗口
@@ -264,7 +276,7 @@ class CanonicalVQWindows(Dataset):
                     clip = canonicalize(m[s:s + n], b, fk)
                     if floor:
                         clip = put_on_floor(clip, b, fk)
-                    self.motions.append(to_view(clip, b, fk))
+                    self.motions.append(self.features(clip, b, fk))
         if stats is None:
             assert split == 'train' and window
             self.mean, self.std = self._statistics(device=stats_device)
@@ -277,9 +289,9 @@ class CanonicalVQWindows(Dataset):
         # 每个 64 帧窗口规范化（这是表示本身的定义，不是增强）-> to_view，
         # 逐维 float64 累计 mean/std；std<1e-6 的维度（如恒 0 的速度槽）置 1。
         # 增强只发生在训练取 batch 时，统计量是固定的数据集属性。
-        total = torch.zeros(276, dtype=torch.float64)
-        square = torch.zeros(276, dtype=torch.float64)
-        count = 0
+        total = torch.zeros(self.feature_dim, dtype=torch.float64)
+        square = torch.zeros_like(total)
+        count = torch.zeros_like(total)
         groups = [self.starts[b:b + chunk] for b in range(0, len(self.starts), chunk)]
         by_length = {}
         for e in self.short:  # 短动作按同样的帧数加权计入统计量
@@ -294,7 +306,12 @@ class CanonicalVQWindows(Dataset):
             motion = canonicalize(motion, beta, fk)
             if self.floor:
                 motion = put_on_floor(motion, beta, fk)
-            v = to_view(motion, beta, fk).reshape(-1, 276).double().cpu()
+            v = self.features(motion, beta, fk)
+            if self.interval_start < self.feature_dim:
+                # Exclude unavailable last-frame deltas and labels from both moments.
+                v[:, -1, self.interval_start:] = 0
+                count[self.interval_start:] -= len(v)
+            v = v.reshape(-1, self.feature_dim).double().cpu()
             total += v.sum(0)
             square += v.square().sum(0)
             count += len(v)
@@ -338,7 +355,7 @@ class CanonicalVQWindows(Dataset):
         fk = self.fk.to(device)
         # GPU 上：镜像 -> 交换 -> 每窗口规范化 -> Y-up view -> 标准化
         x, beta = augment(motion, beta, fk, do_mirror.to(device), do_swap.to(device), floor=self.floor)
-        x = (to_view(x, beta, fk) - self.mean.to(device)) / self.std.to(device)
+        x = self.normalize(self.features(x, beta, fk))
         if not with_gender:
             return x, beta.reshape(-1, 20)
         # gender 恒为 1（InterHuman 无性别标注，与 legacy 一致；Inter-X 用真实性别）

@@ -31,6 +31,7 @@ class SingleNormalizer(RawNormalizer):
 
 class SingleVQ128(nn.Module):
     """Shape enters the decoder only, as two concatenated 10D SMPL betas."""
+    motion_dim = 270
     temporal_downsample = 4
     channel_names = ("motion",)
 
@@ -39,13 +40,13 @@ class SingleVQ128(nn.Module):
         self.num_code = args.nb_code
         blocks = dict(down_t=2, stride_t=2, width=512, depth=3,
                       dilation_growth_rate=3, activation="relu", norm=None)
-        self.encoder = Encoder(270, 128, **blocks)
+        self.encoder = Encoder(self.motion_dim, 128, **blocks)
         self.quantizer = QuantizeEMAReset(self.num_code, 128, args)
-        self.decoder = Decoder(270, 128 + 20, **blocks)
+        self.decoder = Decoder(self.motion_dim, 128 + 20, **blocks)
 
     def _features(self, motion):
-        if motion.ndim != 3 or motion.size(-1) != 270 or motion.size(1) % 4:
-            raise ValueError("Expected [B,T,270] with T divisible by four")
+        if motion.ndim != 3 or motion.size(-1) != self.motion_dim or motion.size(1) % 4:
+            raise ValueError(f"Expected [B,T,{self.motion_dim}] with T divisible by four")
         return self.encoder(motion.transpose(1, 2))
 
     def encode(self, motion):

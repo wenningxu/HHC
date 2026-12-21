@@ -21,6 +21,8 @@ from dataset.interhuman_smpl_pair import to_interhuman
 from dataset.interhuman_hhc_adapter import OfficialInterHumanAdapter
 from models.vqvae_interhuman_smpl_raw import NativeSMPLFK,VQSMPLRaw,RawNormalizer,RawLoss
 from models.vqvae_interhuman_single import SingleVQ128,SingleNormalizer,pack_motion,fk_layout
+from models.interhuman_composite import (CompositeVQ128, CompositeLoss, CompositeWindows,
+                                         direct_interhuman, positions, NATIVE, DIM)
 from utils.rotation_conversions import rotation_6d_to_matrix
 from models.interhuman_evaluator_wrapper import InterHumanEvaluatorWrapper,load_official_metrics_module
 from tools.reconstruct_interhuman_raw_body import load_model
@@ -52,6 +54,9 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
     geometry_count=0
     angle_sum=angle_count=0
     single=isinstance(net,SingleVQ128)
+    composite=isinstance(net,CompositeVQ128)
+    direct_emb=[]
+    direct_error=root_error=0.
     with preserving_rng_state(),evaluating(net):
         for i in range(count):
             raw=data.motions[i]
@@ -60,7 +65,17 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
             target=raw[start:start+length].to(device)
             beta=data.betas[i][None].to(device)
             mean,std=data.mean.to(device),data.std.to(device)
-            if single:
+            direct=None
+            if composite:
+                output,_,_=net(data.normalize(target)[None],beta)
+                decoded=output[0]*std+mean
+                direct=direct_interhuman(decoded,adapter)
+                errors=(positions(decoded)-positions(target)).norm(dim=-1)
+                direct_error+=errors.sum().item()
+                root_error+=errors[...,0].sum().item()
+                pred=fk_layout(decoded[...,:NATIVE]).reshape(length,23,12)
+                target=fk_layout(target[...,:NATIVE])
+            elif single:
                 mean,std=pack_motion(mean),pack_motion(std)
                 pred,_,_=net(((pack_motion(target)-mean)/std)[None],beta)
                 pred=fk_layout(pred[0]*std+mean).reshape(length,23,12)
@@ -86,7 +101,7 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
             generated=to_interhuman(pred_native,beta[0].reshape(2,10).cpu(),smpl,adapter,normalize=True)
             reference=to_interhuman(target_native,beta[0].reshape(2,10).cpu(),smpl,adapter,normalize=True)
             text=(data.root/'texts_processed'/f'{data.ids[i]}.txt').read_text().splitlines()[0]
-            rows.append((data.ids[i],text,generated,reference))
+            rows.append((data.ids[i],text,generated,reference,direct))
         text_emb,pred_emb,gt_emb=[],[],[]
         for begin in range(0,count,96):
             batch=rows[begin:begin+96]
@@ -98,12 +113,25 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
             args=([r[0] for r in batch],[r[1] for r in batch])
             t,z=evaluator.get_co_embeddings((*args,p[...,:262],p[...,262:],lengths))
             ref=evaluator.get_motion_embeddings((*args,g[...,:262],g[...,262:],lengths))
+            if composite:
+                d=torch.zeros_like(p)
+                for j,row in enumerate(batch):
+                    d[j,:lengths[j]]=torch.from_numpy(row[4])
+                direct_emb.append(evaluator.get_motion_embeddings(
+                    (*args,d[...,:262],d[...,262:],lengths)).cpu().numpy())
             text_emb.append(t.cpu().numpy()); pred_emb.append(z.cpu().numpy()); gt_emb.append(ref.cpu().numpy())
         result=main_metrics_from_embeddings(np.concatenate(text_emb),np.concatenate(pred_emb),np.concatenate(gt_emb),
                                            metrics,batch_size=96,random_seed=20260130)
         result.update(body_mpjpe_mm=1000*geometry_sum/geometry_count,protocol='fixed_val_first480_center_max300_raw_smpl_v1' if not hasattr(data,'archive') else 'val_first480_intergen_crop_seed20260130_canonical_floor4_smpl_v1')
         if single:
             result['local19_deg']=float(np.degrees(angle_sum/angle_count))
+        if composite:
+            score=main_metrics_from_embeddings(np.concatenate(text_emb),np.concatenate(direct_emb),
+                                               np.concatenate(gt_emb),metrics,batch_size=96,random_seed=20260130)
+            result.update(direct_fid=score['fid'],direct_mpjpe_mm=1000*direct_error/geometry_count,
+                          root_mm=1000*root_error/(geometry_count//22))
+            if not all(np.isfinite(v) for v in result.values() if isinstance(v,float)):
+                raise FloatingPointError('Nonfinite composite validation')
         return result
 
 
@@ -121,11 +149,14 @@ def main():
     p.add_argument('--wandb-mode',choices=['disabled','online','offline'],default='disabled')
     p.add_argument('--seed',type=int,default=123)
     p.add_argument('--milestone-every',type=int,default=0,help='also keep step{N}.pth every N steps (0=off)')
-    p.add_argument('--architecture',choices=['split','single128'],default='split')
+    p.add_argument('--architecture',choices=['split','single128','composite128'],default='split')
     p.add_argument('--data-policy',choices=['legacy','canonical_aug','canonical_floor16'],default='legacy',
                    help='canonical_aug: per-window canonical frame (person1 frame0 pelvis at origin, facing +z), mirror/person swap p=.5')
     args=p.parse_args()
-    single=args.architecture=='single128'
+    composite=args.architecture=='composite128'
+    single=composite or args.architecture=='single128'
+    if composite and args.data_policy!='canonical_floor16':
+        p.error('composite128 requires --data-policy canonical_floor16')
     if str(ROOT)!='/workspace/HHC' or args.device!='cuda:0':
         raise RuntimeError('This entrypoint only runs on the attributed cloud GPU')
     if not 0<args.gpu_memory_fraction<=.25:raise ValueError('Limit VQ process to at most 25% GPU memory')
@@ -151,23 +182,29 @@ def main():
     canonical=args.data_policy in ('canonical_aug','canonical_floor16')
     floor16=args.data_policy=='canonical_floor16'
     if canonical:
-        train=CanonicalVQWindows(args.data,'train',fk,seed=args.seed,floor=floor16,min_frames=16 if floor16 else None,
+        windows=CompositeWindows if composite else CanonicalVQWindows
+        train=windows(args.data,'train',fk,seed=args.seed,floor=floor16,min_frames=16 if floor16 else None,
                                  stats_device=args.device if floor16 else None)
-        val=CanonicalVQWindows(args.data,'val',fk,window=None,stats=(train.mean,train.std),augment=False,floor=floor16)
+        val=windows(args.data,'val',fk,window=None,stats=(train.mean,train.std),augment=False,floor=floor16)
     else:
         train=InterHumanInterXRaw(args.data,'train',fk)
         val=InterHumanInterXRaw(args.data,'val',fk,window=None,stats=(train.mean,train.std))
-    mean,std=(pack_motion(train.mean),pack_motion(train.std)) if single else (train.mean,train.std)
+    mean,std=(pack_motion(train.mean),pack_motion(train.std)) if single and not composite else (train.mean,train.std)
     np.savez(args.output/'normalization.npz',mean=mean.numpy(),std=std.numpy())
     assert len(val.ids)>=480
     write_json(args.output/'validation_panel.json',{'ids':val.ids[:480],
                                                  'crop':'InterGen: >300 random 300 (seed20260130) else from 0, floor4' if canonical else 'center, floor(T/4)*4, max300',
                                                  'caption':'first released line','split':'val','seed':20260130})
     batches=LengthBucketBatches(train,256,args.seed) if floor16 else ResumableWindowBatches(len(train),256,args.seed)
-    net=(SingleVQ128 if single else VQSMPLRaw)(args).to(args.device)
+    model={'split':VQSMPLRaw,'single128':SingleVQ128,'composite128':CompositeVQ128}[args.architecture]
+    net=model(args).to(args.device)
     fk=fk.to(args.device)
-    normalizer=(SingleNormalizer if single else RawNormalizer)(mean,std,args.device)
-    objective=RawLoss(args,fk,normalizer)
+    if composite:
+        normalizer=SingleNormalizer(mean[:NATIVE],std[:NATIVE],args.device)
+        objective=CompositeLoss(args,fk,normalizer)
+    else:
+        normalizer=(SingleNormalizer if single else RawNormalizer)(mean,std,args.device)
+        objective=RawLoss(args,fk,normalizer)
     optimizer=torch.optim.AdamW(net.parameters(),lr=2e-4,betas=(.9,.99),weight_decay=2e-5)
     scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=args.schedule_steps,eta_min=0)
     sources=['tools/train_hhc_native_vq_cloud.py','train/train_vq_interhuman_smpl_raw.py','models/vqvae_interhuman_smpl_raw.py',
@@ -216,6 +253,17 @@ def main():
                                'Both raw betas enter decoder directly. No gender input.',
                                'Validation uses the same panel as the split baseline.'])
         for src in ('models/vqvae_interhuman_single.py','models/resnet.py','utils/rotation_conversions.py'):
+            contract['sources'][src]=sha(ROOT/src)
+    if composite:
+        contract.update(schema='hhc_interhuman_composite128_v1',origin='composite128_from_scratch',
+                        architecture='composite128',feature_dim=DIM,
+                        notes=['Native 270 + non-root positions 126 + forward differences 132 + contacts 8.',
+                               'Last velocity/contact excluded from stats and loss. Normalized input filled with zero.',
+                               'Main SmoothL1 over valid features. Original FK terms unchanged.',
+                               'FID and best checkpoint use FK as before. direct_fid uses decoded P/V and shared rotations.',
+                               'Both betas enter the decoder directly. No gender.'])
+        for src in ('models/interhuman_composite.py','dataset/interhuman_hhc_adapter.py',
+                    'tools/score_fair_interhuman_main.py','tools/reconstruct_interhuman_raw_body.py'):
             contract['sources'][src]=sha(ROOT/src)
     contract_hash=hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     contract_path=args.output/'training_contract.json'
@@ -279,7 +327,7 @@ def main():
             batch=default_collate([train[index] for index in batches.draw()])
         x,beta=batch[0].to(args.device),batch[1].to(args.device)
         if single:
-            x=pack_motion(x)
+            if not composite: x=pack_motion(x)
             pred,commit,perplexity=net(x,beta)
         else:
             pred,commit,perplexity=net(x,beta,batch[2].to(args.device))
