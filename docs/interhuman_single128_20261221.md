@@ -24,3 +24,33 @@
 - Edmond 运行目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`。用户服务 `hhc-vq-single128-floor16-20261221`，Restart=no，实际 Python 3713788，进程起始计数 35479911，GPU 1 UUID 已和进程实测匹配。
 - 输出为 `output/vq_hhc_single128_floor16_seed123_20261221`。入口为 `tools/train_hhc_native_vq_cloud.py --architecture single128 --data-policy canonical_floor16 --seed 123 --main-steps 300000 --schedule-steps 300000 --milestone-every 10000 --gpu-memory-fraction .2 --eval-device cpu`。现有长任务只看日志，禁止重复启动同一输出目录。
 - CPU 20293 六项测试通过，84639 真实 44/64 帧批次前后向通过。首次验收 52268 重复传递了运行环境已指定的 GPU 编号导致查询报错，改用绝对路径后验收成功。前八次更新有限。第 4 次更新的 232490633 字节检查点通过 SHA、严格加载、EMA、66 个优化器状态和编码解码检查。有效维度统计量及验证清单与双分支基线完全相同。验收记录在 `output/interhuman_single128_control_20261221/acceptance.json`。检查点留在 Edmond。
+
+## 首次验证，主步 5000
+
+2026-12-21 17:22:10 UTC。seed 123，固定训练内验证 480 条，GT diversity 均为 7.657448。首轮即当前最佳，主步 5000，FID 8.156446。双分支同一步为 4.652739。到此处新模型高 3.503707，不能从早期结果推断收敛排名。下一验证为主步 10000，双分支同一步 FID 3.906986。
+
+| 训练内监控 | single128 | 双分支同一步 |
+|---|---:|---:|
+| InterCLIP 重建 FID | 8.156446 | 4.652739 |
+| 全 22 关节含根 MPJPE，mm | 216.49 | 138.39 |
+| 去根与固定腕槽的 19 关节角误差，度 | 13.95 | 未记录 |
+| Matching | 3.8395 | 3.8206 |
+| R@1 | 0.2979 | 0.3500 |
+| Diversity | 7.5255 | 7.6462 |
+
+CPU 会话 94385 收取首次验证成功，5999 次更新含 999 预热。最佳权重 SHA256 为 `3f44bd6359af923b4b05acf7a0348d88a9d72c11b9c27f8934323b5cb82260a6`。检查点严格加载、滚动 SHA、EMA 和 scheduler 5000 通过，验证后已实测主步 5001。CPU 65500 用该检查点对同一 480 条执行 encode → decode 复核，11777 个索引用到 2755 个不同码字，汇总困惑度 1539.38。该计数只表示本次面板覆盖。训练内指标用 GPU 前向，CPU 重算存在轻微数值差异。未跑冻结请求或生成测试。
+
+| CPU 补充指标，主步 5000，seed 123，原生 FK 无对齐，含末帧 94216 人帧 | 结果 |
+|---|---:|
+| 坐标 RMSE | 154.55 mm |
+| Full MPJPE | 216.45 mm |
+| Body MPJPE，去根 | 218.06 mm |
+| Hands MPJPE | 不适用 |
+| 根误差 | 182.57 mm |
+| Full joint FID | 待评 |
+| Body joint FID | 待评 |
+| Hands joint FID | 不适用 |
+| 真值落脚时水平滑步 | 12.48 mm/帧 |
+| 接触 F1，跨人最近关节 ≤ 10 cm 代理 | 0.5570 |
+
+脚部接地按 7、10、8、11 四个关节，连续帧位移平方小于 0.001 m² 且前帧高度低于对应 0.12、0.05、0.12、0.05 m。语义和网格接触 F1 待评。证据见控制目录的 first_validation.json、first_best_check.json 和 usage5000.json。
