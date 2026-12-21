@@ -149,24 +149,45 @@ def render(task):
     r = json.loads((folder / "release" / f"{n}.json").read_text())
     with np.load(folder / "release" / f"{n}.npz") as f:
         x, y, b, g = [f[k] for k in ["original", "raw", "betas", "gender"]]
-    assert all(np.array_equal(a0, b0) for a0, b0 in zip((x, b, g), read_train(n, BASE)))
+        aligned = "ground" in r
+        source = f["unaligned"] if aligned else x
+    assert np.array_equal(x[:, :55], source[:, :55])
+    assert np.array_equal(x[:, 55, [0, 2, 3, 5]], source[:, 55, [0, 2, 3, 5]])
+    assert all(
+        np.array_equal(a0, b0) for a0, b0 in zip((source, b, g), read_train(n, BASE))
+    )
     assert np.array_equal(x[:, 55], y[:, 55])
     raw = np.stack((x, y))
     vs, faces = geometry(raw, b, g)
     points, scale, basis, offset = camera(vs, raw, False)
-    bg, floor = studio(vs, basis, offset, scale)
+    feet = None
+    if aligned:
+        from optimization.native_floor import foot_ids
+
+        feet = [
+            ids + i * (vs.shape[2] // 2)
+            for i, gender in enumerate(g)
+            for ids in foot_ids(gender)
+        ]
+        low = vs.reshape(2, len(x), 2, -1, 3)[:, :, :, :, 1].min(3)
+        r["ground"]["sole_mm"] = low.astype(float).round(1).tolist()
+    bg, floor = studio(vs, basis, offset, scale, 0.0 if aligned else None)
     shade = renderer(out / "shading.so")
     layout = Image.new("RGB", (1280, 608), "white")
     draw = ImageDraw.Draw(layout)
-    text(draw, 22, 29, "Inter-X 原动作", 26, INK)
+    text(draw, 22, 29, "原动作 · 已落地" if aligned else "Inter-X 原动作", 26, INK)
     text(draw, 615, 29, n, 20, MUTED, "rm")
     text(
         draw,
         662,
         29,
-        "同体型修复"
+        ("落地后 · 击掌修复" if aligned else "同体型修复")
         if not r["issues"]
-        else ("同体型候选 · 待复核" if r["events"] else "保留原片 · 未套用击掌"),
+        else (
+            ("落地后 · 击掌待复核" if r["events"] else "仅落地 · 未套用击掌")
+            if aligned
+            else ("同体型候选 · 待复核" if r["events"] else "保留原片 · 未套用击掌")
+        ),
         26,
         TEAL,
     )
@@ -192,7 +213,15 @@ def render(task):
                     frame[64:, :W].copy()
                     if j and np.array_equal(x[t], y[t])
                     else frame_panel(
-                        shade, points[j, t], vs[j, t], faces, bg, floor, basis, scale
+                        shade,
+                        points[j, t],
+                        vs[j, t],
+                        faces,
+                        bg,
+                        floor,
+                        basis,
+                        scale,
+                        feet,
                     )
                 )
             frame[64:, 639:641] = 255
@@ -246,11 +275,20 @@ def build(folder):
         "INSERT_ROWS", json.dumps(rows, ensure_ascii=False).replace("</", r"<\/")
     )
     (folder / "results.html").write_text(page)
-    if folder.name in ("native21", "phase21"):
-        index = folder.parent / "palm15/results.html"
+    entries = {
+        "native21": ["palm15"],
+        "phase21": ["palm15"],
+        "floor21": ["phase21", "palm15"],
+    }
+    for target in entries.get(folder.name, []):
+        index = folder.parent / target / "results.html"
         index.parent.mkdir(exist_ok=True)
         backup = index.with_name(
-            "before-native.html" if folder.name == "native21" else "before-phases.html"
+            {
+                "native21": "before-native.html",
+                "phase21": "before-phases.html",
+                "floor21": "before-floor.html",
+            }[folder.name]
         )
         if index.exists() and not backup.exists():
             backup.write_bytes(index.read_bytes())

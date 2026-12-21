@@ -28,6 +28,8 @@ button,select,a,input[type=range]{cursor:pointer}a{text-decoration:none}button:h
 <section>
 <div class="line"><div class="row"><h2 id="title"></h2><span id="kind"></span></div><span class="tag" id="status"></span></div>
 <details id="captions"><summary id="textTitle"></summary><div id="texts"></div></details><nav id="events" aria-label="选择手对和击掌时刻"></nav>
+<div id="groundPanel" hidden><div class="line"><button id="feet">平视脚底 · 落地前后</button><small id="height"></small></div>
+<small id="reference"></small></div>
 <div id="error"></div>
 <video playsinline loop muted preload="auto" id="movie" aria-label="左侧原动作，右侧修复，画面同步"></video>
 <div class="line"><span id="readout"></span><small id="duration"></small></div>
@@ -55,7 +57,7 @@ const labels={unreachable:'未求得可达接触姿势',semantics:'需核对文�
 const pad=n=>('0'+n).slice(-2), pair=s=>[...s].map(c=>c==='R'?'右':'左').join(' / ');
 const clean=rows.filter(x=>!x.issues.length).length;
 el('count').textContent=rows.length+' 段原动作　·　'+clean+' 段通过检查　·　'+(rows.length-clean)+' 段待复核';
-let row,eventIndex=0,whole=false,offset=0,end=0;
+let floorMode=false,row,eventIndex=0,whole=false,offset=0,end=0;
 function button(parent,label,click,active=false){
  const b=document.createElement('button');b.textContent=label;b.onclick=click;b.classList.toggle('on',active);el(parent).append(b);return b;
 }
@@ -74,10 +76,14 @@ function list(){
 function select(i){
  row=rows[i]||rows[40];history.replaceState(null,'',location.href.split('#')[0]+'#'+row.id);
  el('title').textContent=row.name;
+ el('groundPanel').hidden=!row.ground;
+ if(row.ground){
+  el('reference').textContent='同一地面 Y = 0　·　蓝方 / 橙方　·　旧版脚底高度中位数 '+row.ground.old_gap_mm.map(v=>v.toFixed(1)).join(' / ')+' mm。起跳和跑动可离地，坐姿未建模座椅。';
+ }
  el('kind').textContent=row.meaning.label;
  el('textTitle').textContent='查看原始文字（'+row.captions.length+' 条）';
  el('texts').replaceChildren();row.captions.forEach((caption,i)=>{let p=document.createElement('p');p.textContent=(i+1)+' · '+caption;el('texts').append(p)});
- el('status').textContent=!row.events.length?'保留原片':row.issues.length?'候选 · 待复核':'自动检查通过';
+ el('status').textContent=!row.events.length?(row.ground?'仅落地':'保留原片'):row.issues.length?'候选 · 待复核':'自动检查通过';
  el('status').classList.toggle('warn',!!row.issues.length);
  list();show(0,!row.events.length);
 }
@@ -91,6 +97,11 @@ function update(){
   if(t>=l&&t<h)phase+='　·　近掌点数 '+ev.contact[t-l].map(v=>v.points).join(' / ');
  }else if(row.events.length)phase='接触区间外';
  el('readout').textContent=phase;
+ if(row.ground){
+  const levels=row.ground.sole_mm.map(a=>a[t].map(v=>v.toFixed(1)).join(' / '));
+  const air=row.ground.airborne.map((ranges,i)=>ranges.some(([l,h])=>l<=t&&t<h)?['蓝方','橙方'][i]+'腾空':'').filter(Boolean);
+  el('height').textContent='脚底高度（mm）　落地原动作 '+levels[0]+'　修复后 '+levels[1]+'　'+air.join('、');
+ }
  el('cursor').style.left=(t-offset+.5)*100/(end-offset)+'%';
  seek.value=t;el('frame').value=t+' / '+(row.frames-1);
 }
@@ -99,11 +110,15 @@ function go(t){
 }
 function play(){movie.play().catch(err=>{if(err.name!=='AbortError')el('error').textContent='请点击播放，或用支持 H.264 的浏览器打开。'})}
 function toggle(){movie.paused?play():movie.pause()}
-function show(index,all){
+function show(index,all,feet=false){
+ floorMode=feet;
+ el('feet').textContent=feet?'返回全身对照':'平视脚底 · 落地前后';
+ el('feet').classList.toggle('on',feet);
+ movie.setAttribute('aria-label',feet?'左侧旧版，右侧落地后。上排蓝方，下排橙方。':'左侧原动作，右侧修复，画面同步');
  eventIndex=index;whole=all;
- const e=row.events[index], name='media/'+pad(row.id)+(whole?'':'-'+index);
+ const e=row.events[index], name='media/'+pad(row.id)+(feet?'-floor':whole?'':'-'+index);
  offset=whole?0:e.start;end=whole?row.frames:e.stop;seek.min=offset;seek.max=end-1;
- el('duration').textContent=whole?'完整动作 · '+row.frames+' 帧':'推断接触 '+e.event[1]+'–'+(e.event[2]-1)+' 帧 · '+((e.event[2]-e.event[1])/30).toFixed(2)+' 秒';
+ el('duration').textContent=feet?'左为旧版，右为落地后 · 水平线为地面':whole?'完整动作 · '+row.frames+' 帧':'推断接触 '+e.event[1]+'–'+(e.event[2]-1)+' 帧 · '+((e.event[2]-e.event[1])/30).toFixed(2)+' 秒';
  el('bands').replaceChildren();
  for(const ev of whole?row.events:[e]){
   const band=document.createElement('span');
@@ -113,8 +128,8 @@ function show(index,all){
  }
  el('events').replaceChildren();el('jump').replaceChildren();el('error').textContent='';
  row.events.forEach((r,i)=>button('events',pair(r.event[0])+'　'+r.event[1]+'–'+(r.event[2]-1)+' 帧',()=>show(i,false),i===index&&!whole));
- el('full').textContent=whole?'返回掌面慢放':'完整动作 1×';
- el('full').disabled=!e;
+ el('full').textContent=feet?'完整动作 1×':whole?'返回掌面慢放':'完整动作 1×';
+ el('full').disabled=!e&&!feet;
  let html='';
  if(e){
   const [s,l,h]=e.event, m=Math.floor((l+h)/2);
@@ -125,10 +140,10 @@ function show(index,all){
   for(const [t,label] of checkpoints)button('jump',label+' '+t,()=>go(t));
   const change=key=>[0,1].map(i=>Math.max(...e.kinematics.map(v=>v[key][i])).toFixed(1)).join(' → ');
   html='<div class="row"><strong>'+(ok?'掌面接触 '+(h-l)+' 帧':'掌面接触待核查')+'</strong><span>区间最大压入 '+Math.max(...e.impact_mm).toFixed(2)+' mm</span><span>含过渡峰值 '+e.peak_mm.toFixed(2)+' mm</span></div>'+
-    '<p>原动作　·　'+(e.steady===null?'短时相遇':'第 '+e.steady+' 帧起相对运动减慢')+'，区间掌心相对速度中位数 '+e.median_relative.toFixed(1)+' mm/帧。</p>'+
+    '<p>原始采集轨迹　·　'+(e.steady===null?'短时相遇':'第 '+e.steady+' 帧起相对运动减慢')+'，区间掌心相对速度中位数 '+e.median_relative.toFixed(1)+' mm/帧。</p>'+
     '<p>蓝方 / 橙方　·　挥入偏角 '+direction(e.incoming_deg)+'　·　挥出偏角 '+direction(e.release_deg)+'</p>'+
     '<p>原动作 → 修复　·　腕部局部峰值加速度 '+change('acc_mm_frame2')+' mm/帧²　·　接触两端峰值 '+change('join_acc')+' mm/帧²</p>';
-  if(e.issues.includes('intent'))html+='<p class="warn">区间中点的手腕朝向变化 '+direction(e.intent.map(v=>v.center_deg))+'。请对照原片检查手腕翻转和挥向。</p>';
+  if(e.issues.includes('intent'))html+='<p class="warn">区间中点的手腕朝向变化 '+direction(e.intent.map(v=>v.center_deg))+'，附近最大位移 '+e.intent.map(v=>v.shift_mm.toFixed(1)).join(' / ')+' mm。请检查手腕翻转、挥向和位移。</p>';
  }
  for(const note of row.notes)html+='<p class="warn">'+note+'</p>';
  if(row.issues.length&&row.events.length)html+='<p class="warn">整段待复核　'+row.issues.map(k=>labels[k]||k).join('、')+'</p>';
@@ -136,14 +151,14 @@ function show(index,all){
  el('info').innerHTML=html;
  el('inspect').replaceChildren();
  const locate=t=>{
-  if(!whole)show(index,true);
+  if(!whole||floorMode)show(index,true);
   const jump=()=>go(t);
   if(movie.readyState>=1)jump();else movie.addEventListener('loadedmetadata',jump,{once:true});
  };
  row.missed.forEach(([s,k])=>button('inspect','查看未修复帧 '+k,()=>locate(k)));
  for(const [s,track] of Object.entries(row.track))if(track.over5)button('inspect',pair(s)+' 穿插峰值 · '+track.peak_frame+' 帧',()=>locate(track.peak_frame));
  el('link').href=name+'.mp4';
- movie.pause();movie.poster=whole?'':name+'.jpg';movie.src=name+'.mp4';movie.defaultPlaybackRate=whole?1:e.event[2]-e.event[1]>8?.5:.25;
+ movie.pause();movie.poster=whole&&!feet?'':name+'.jpg';movie.src=name+'.mp4';movie.defaultPlaybackRate=whole?1:e.event[2]-e.event[1]>8?.5:.25;
  el('speed').value=whole?'1':movie.defaultPlaybackRate===.5?'.5':'.25';movie.playbackRate=movie.defaultPlaybackRate;update();play();
 }
 el('play').onclick=movie.onclick=toggle;
@@ -153,7 +168,13 @@ if(movie.requestVideoFrameCallback)movie.requestVideoFrameCallback(function tick
 seek.oninput=()=>go(+seek.value);
 el('speed').onchange=()=>movie.playbackRate=+el('speed').value;
 el('prev').onclick=()=>go(+seek.value-1);el('next').onclick=()=>go(+seek.value+1);
-el('full').onclick=()=>show(eventIndex,!whole);
+el('full').onclick=()=>show(eventIndex,floorMode||!whole);
+el('feet').onclick=()=>{
+ const t=+seek.value,paused=movie.paused;
+ show(eventIndex,true,!floorMode);
+ const src=movie.src;
+ movie.addEventListener('loadedmetadata',()=>{if(movie.src===src){movie.currentTime=(t+.35)/fps;if(paused)movie.pause()}},{once:true});
+};
 el('filter').onchange=el('search').oninput=list;
 for(const [id,i] of [['side',40],['hold',64],['double',26],['series',18]])el(id).onclick=()=>{el('filter').value=el('search').value='';select(i);window.scrollTo(0,0)};
 document.onkeydown=e=>{

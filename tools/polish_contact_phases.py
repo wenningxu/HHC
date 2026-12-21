@@ -125,11 +125,51 @@ def join(z, events, width):
     return out
 
 
+def soften_excursions(y, orig, b, g, specs, limit):
+    """Bring overshooting wrists back toward the captured swing outside contact."""
+    z = y.copy()
+    j, a = fk(y, b, g)
+    for i in (0, 1):
+        for side in ("L", "R"):
+            active = np.zeros(len(y), bool)
+            locked = np.zeros(len(y), bool)
+            for spec in specs:
+                pair, l, h = spec["event"]
+                if pair[i] == side:
+                    active[max(0, l - 10) : h + 10] = True
+                    locked[l:h] = True
+            if not active.any():
+                continue
+            w = 20 + int(side == "R")
+            delta = orig[0][i, :, w] - j[i, :, w]
+            size = np.linalg.norm(delta, axis=1)
+            if not (size[active & ~locked] > 110).any():
+                continue
+            factor = np.maximum(0.0, 1.0 - limit / np.maximum(size, 1.0))
+            factor[locked | ~active] = 0
+            adjustment = gaussian_filter1d(factor[:, None] * delta, 1.1, axis=0)
+            for t in np.flatnonzero(
+                active & ~locked & (np.linalg.norm(adjustment, axis=1) > 0.01)
+            ):
+                goal = j[i, t, w] + adjustment[t]
+                rot = ik(j[i, t], a[i, t], goal, a[i, t, w], w - 20, twist_share=0.0)
+                z[t, [w - 4, w - 2, w], 3 * i : 3 * i + 3] = R.from_matrix(
+                    rot
+                ).as_rotvec()
+    return z
+
+
 def polish(item):
     n, src, dest = item
     row = json.loads((src / f"{n}.json").read_text())
-    x, b, g = read_train(n, BASE)
-    y = np.load(src / f"{n}.npz")["raw"]
+    source, b, g = read_train(n, BASE)
+    extras = {}
+    with np.load(src / f"{n}.npz") as data:
+        x, y = data["original"], data["raw"]
+        if "ground" in row:
+            extras = {k: data[k] for k in ("unaligned", "airborne")}
+    assert np.array_equal(extras.get("unaligned", x), source)
+    assert np.array_equal(x[:, 55], y[:, 55])
     orig = fk(x, b, g)
     specs = [
         {
@@ -253,6 +293,21 @@ def polish(item):
             reps = all_reports(z)
             if rank(reps) < rank(best):
                 best, y = reps, z
+    if row.get("rebalance") and any("intent" in e["issues"] for e in best):
+        for limit in (99.0, 93.0, 85.0):
+            try:
+                z = soften_excursions(y, orig, b, g, specs, limit)
+            except ValueError:
+                continue
+            if np.array_equal(y, z):
+                break
+            reps = all_reports(z)
+            if rank(reps) < rank(best) and not any(
+                set(r["issues"]) - set(old["issues"]) for r, old in zip(reps, best)
+            ):
+                best, y = reps, z
+                if not any("intent" in e["issues"] for e in best):
+                    break
     row["events"] = best
     row["issues"] = [s for s in row["issues"] if s in ("unreachable", "semantics")]
     row["issues"] += sum([e["issues"] for e in best], [])
@@ -266,7 +321,9 @@ def polish(item):
         if trace.max() > 5:
             row["issues"].append("track")
     row["issues"] = sorted(set(row["issues"]))
-    np.savez_compressed(dest / f"{n}.npz", raw=y, original=x, betas=b, gender=g)
+    np.savez_compressed(
+        dest / f"{n}.npz", raw=y, original=x, betas=b, gender=g, **extras
+    )
     (dest / f"{n}.json").write_text(
         json.dumps(row, ensure_ascii=False, indent=2, allow_nan=False)
     )

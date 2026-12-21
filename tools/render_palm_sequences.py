@@ -110,11 +110,12 @@ def camera(vs, raw, grip):
     return points, scale, basis, offset
 
 
-def studio(vs, basis, offset, scale):
+def studio(vs, basis, offset, scale, floor=None):
     w, h = int(W * FACTOR), int(H * FACTOR)
     bg = np.empty((h, w, 3), dtype=np.uint8)
     bg[:] = np.linspace([241, 245, 249], [225, 233, 239], h)[:, None, :]
-    floor = float(np.percentile(vs[-1, :, :, 1].min(-1), 8))
+    if floor is None:
+        floor = float(np.percentile(vs[-1, :, :, 1].min(-1), 8))
     # This is a visual reference plane, never a per-frame foot correction.
     origin = (np.array([0.0, floor, 0.0]) @ basis) * scale + offset
     step = 500 * scale
@@ -135,10 +136,31 @@ def studio(vs, basis, offset, scale):
     return bg, floor
 
 
-def frame_panel(shade, points, verts, faces, bg, floor, basis, scale):
+def foot_shadow(view, points, verts, ids, basis, scale, floor):
+    height = verts[ids, 1, None] - floor
+    projected = points[ids, :2] - height * basis[1, :2] * scale
+    hull = cv2.convexHull(np.rint(projected).astype("i"))
+    gap = max(0.0, float(height.min()))
+    sigma = max(1.0, (10 + gap * 0.13) * scale)
+    pad = int(3 * sigma) + 1
+    x, y, w, h = cv2.boundingRect(hull)
+    l, t = max(0, x - pad), max(0, y - pad)
+    roi = view[t : y + h + pad, l : x + w + pad]
+    if not roi.size:
+        return
+    mask = np.zeros(roi.shape[:2], np.float32)
+    cv2.fillConvexPoly(mask, hull - (np.array([l, t], dtype="i")), 1.0)
+    shadow = cv2.GaussianBlur(mask, (0, 0), sigma)
+    roi[:] = roi * (1 - 0.46 * np.exp(-gap / 120) * shadow[:, :, None])
+
+
+def frame_panel(shade, points, verts, faces, bg, floor, basis, scale, feet=None):
     h, w = bg.shape[:2]
     view = bg.copy()
-    for ids in np.array_split(np.arange(len(points)), 2):
+    for ids in feet or np.array_split(np.arange(len(points)), 2):
+        if feet:
+            foot_shadow(view, points, verts, ids, basis, scale, floor)
+            continue
         # Shadow under each actor's lowest vertices, projected to one common plane.
         low = ids[verts[ids, 1] < verts[ids, 1].min() + 70]
         center = (

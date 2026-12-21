@@ -19,13 +19,57 @@ from tools.render_palm_sequences import geometry
 from tools.repair_native_strikes import palm_patch
 
 
+def check_ground(x, y, b, g, source, air, info):
+    from optimization.native_floor import foot_traces
+    from tools.render_palm_sequences import intervals
+
+    assert info["plane_y_m"] == 0 and [intervals(m) for m in air] == info["airborne"]
+    assert np.array_equal(x[:, :55], source[:, :55])
+    assert np.array_equal(x[:, 55, [0, 2, 3, 5]], source[:, 55, [0, 2, 3, 5]])
+    assert np.array_equal(x[:, 55], y[:, 55])
+    views, _ = geometry(np.stack([x, y]), b, g)
+    traces = []
+    for view in views:
+        sole, _ = foot_traces(view, g)
+        low = view.reshape(len(x), 2, -1, 3)[:, :, :, 1].min(2).T
+        assert np.array_equal(low, sole.min(1))
+        traces.append(low)
+    for trace in traces:
+        assert trace.min() > -5 and trace[~air].max() < 12
+    low = traces[-1]
+    before = (
+        traces[0]
+        - (x[:, 55, [1, 4]] - source[:, 55, [1, 4]]).T * 1000
+        - info["previous_floor_mm"]
+    )
+    return dict(
+        before=before[~air].tolist(),
+        original=traces[0][~air].tolist(),
+        after=low[~air].tolist(),
+        air_frames=int(air.sum()),
+        air_peak_mm=float(low[air].max()) if air.any() else None,
+        support_mm=[
+            np.percentile(d[~mask], [0, 50, 95, 100]).tolist()
+            for d, mask in zip(low, air)
+        ],
+    )
+
+
 def verify(job):
     plan, source = job
     name = plan["name"]
     r = json.loads((source / f"{name}.json").read_text())
     with np.load(source / f"{name}.npz") as f:
         x, y, b, g = [f[k] for k in ["original", "raw", "betas", "gender"]]
-    assert all(np.array_equal(a, c) for a, c in zip((x, b, g), read_train(name, BASE)))
+        capture = f["unaligned"] if "ground" in r else x
+        floor = (
+            check_ground(x, y, b, g, capture, f["airborne"], r["ground"])
+            if "ground" in r
+            else None
+        )
+    assert all(
+        np.array_equal(a, c) for a, c in zip((capture, b, g), read_train(name, BASE))
+    )
     assert y.shape == x.shape and np.isfinite(y).all()
     assert r["captions"] == plan["captions"] and r["meaning"] == plan["meaning"]
     assert [e["event"] for e in r["events"]] == [e["event"] for e in plan["events"]]
@@ -84,6 +128,7 @@ def verify(job):
     if not r["issues"]:
         assert all(v["passed"] for v in events) and not r["missed"] and not r["notes"]
     return dict(
+        **({"ground": floor} if floor else {}),
         name=name,
         index=r["index"],
         frames=len(x),
@@ -119,6 +164,23 @@ def main():
         names=names,
         rows=rows,
     )
+    if "ground" in rows[0]:
+        floors = [r["ground"] for r in rows]
+        before, original, after = [
+            np.concatenate([f.pop(k) for f in floors])
+            for k in ("before", "original", "after")
+        ]
+        summary["ground"] = dict(
+            support_frames=len(after),
+            air_frames=sum(f["air_frames"] for f in floors),
+            original_abs_p95_mm=float(np.percentile(abs(original), 95)),
+            original_min_mm=float(original.min()),
+            original_max_mm=float(original.max()),
+            before_abs_p95_mm=float(np.percentile(abs(before), 95)),
+            after_abs_p95_mm=float(np.percentile(abs(after), 95)),
+            support_min_mm=float(after.min()),
+            support_max_mm=float(after.max()),
+        )
     (args.folder / "summary.json").write_text(
         json.dumps(summary, ensure_ascii=False, indent=2)
     )
