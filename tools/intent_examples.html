@@ -1,0 +1,118 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inter-X · 动作意图复核</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172e40;background:#eef3f6;font:14px/1.6 system-ui,sans-serif}
+header,main{margin:auto;max-width:1490px;padding:14px 2vw}header,.row,nav{display:flex;align-items:center;gap:8px;flex-wrap:wrap}header,.spread{justify-content:space-between}main{display:grid;grid-template-columns:minmax(0,1fr) 311px;gap:16px;padding-top:0}
+h1,h2,p{margin:0}h1{font-size:20px}h2{font-size:18px}small,summary,.muted{color:#52697c;font-size:13px}
+section,aside{background:white;border-radius:12px;padding:14px;border:1px solid #dbe5eb;min-width:0}
+aside{align-self:start;position:sticky;top:10px}video{width:100%;display:block;margin:10px 0;max-height:48vh;background:#f3f6f9;cursor:pointer}
+button,select,input,a{font:inherit;color:inherit;background:white;border:1px solid #cad8e1;border-radius:7px;padding:5px 9px;cursor:pointer;min-width:0;text-decoration:none}
+button:hover,a:hover{background:#e7f4f1}#play,.on{color:white;background:#126e62;border-color:#126e62}#seek{accent-color:#136c66;flex:1;padding:0}output{font-family:monospace}nav{margin:8px auto}
+#list{max-height:calc(100vh - 260px);overflow:auto}#list button{width:100%;display:flex;align-items:center;justify-content:space-between;margin:2px 0;text-align:left;border:0;font:14px/1.8 monospace}
+#list b{font:12px system-ui}#query{width:100%;margin:8px 0;cursor:text}#cls{max-width:140px}
+#issue{color:#94440a;background:#fff2df;padding:5px 9px;border-radius:6px}#issue:empty{display:none}
+.track{position:relative;background:#e4ebf0;height:10px;border-radius:4px;flex:1;overflow:hidden}.track span,.track i{position:absolute;height:100%;background:#d48924}.track i{width:2px;background:#142a40}
+#ann span{background:#128579}#pair{font-weight:650;color:#135c62}#jointList{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}
+.entry{border-top:1px solid #e3ebf0;padding:5px 0}.score{width:78px;height:6px;background:#e7edf2;border-radius:4px;overflow:hidden}.score div{height:100%}
+.box{padding:10px;border-radius:8px;background:#f1f6f8;margin-top:10px}
+summary{cursor:pointer}details{margin-top:8px}#info{margin-top:3px}#desc{font-weight:600}#links{margin:10px 0}
+@media(max-width:880px){main{grid-template-columns:1fr;padding:0 5px}section,aside{padding:10px}aside{position:static}#list{max-height:400px}#jointList{grid-template-columns:1fr}button,select,input,a{padding:5px 7px}h2{font-size:16px}}
+</style>
+<header><h1>Inter-X　/　动作意图复核</h1><small id="count"></small></header>
+<main><section>
+<div class="row spread"><h2 id="name"></h2><span id="issue"></span></div>
+<div id="desc"></div>
+<details><summary>查看原始文字</summary><div id="texts"></div></details>
+<video id="movie" muted playsinline preload="auto" loop aria-label="原动作及重点关节轨迹"></video>
+<div class="row spread"><span id="pair"></span><small id="gap"></small></div>
+<div class="row"><small>距离候选</small><div class="track" id="geom"></div></div>
+<div class="row"><small>原始标注</small><div class="track" id="ann"></div></div>
+<div class="row"><output id="frame"></output><input type="range" id="seek" min="0" value="0" aria-label="帧号"><button id="prev">−1</button><button id="next">+1</button></div>
+<nav><button id="play">播放</button><select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option selected value="1">1×</option></select><button id="peak"></button><button id="all">从头播放</button><a id="videoLink" target="_blank" rel="noopener">打开视频 ↗</a></nav>
+<small id="info"></small>
+<div class="box"><strong>关节重要性</strong>　<small>两人合计 100% · 圆点越大，分析权重越高</small><div id="jointList"></div></div>
+<details><summary>局部网格与定位依据</summary><div id="loc"></div></details>
+<details><summary>读图与验证范围</summary>
+<p>两侧为同一段原体型动作，未修姿态。白圈为关节投影，轨迹显示主关节过去 10 帧，黄色菱形仅在定位帧标记两侧局部候选点。点可能被身体遮挡。</p>
+<p>由模型给出本段要保留的运动特征与部位，程序扫描已有 R75 分区，选一组最接近的部位和时窗。橙色只表示接近，绿色是数据集对全身任意接触的时序标注。空白可能是缺标或全零。间隙为定位帧局部顶点到对方三角面的无符号距离中位数，穿插也可能产生很小的距离。</p>
+<p>权重由语义优先级和原动作局部位移决定。统计包含候选窗前后最多 12 帧，保持项仅统计窗内。无左右顺序依据时对两人同时保留两种角色的指标。坐姿未建模座椅，离地和支撑需目视复核。每段仅看一组候选，无法覆盖全部同时或连续接触。</p></details>
+</section>
+<aside><div class="row spread"><strong>验证样本</strong><small id="total"></small></div>
+<div class="row" id="links"></div>
+<div class="row"><select id="cls" aria-label="动作类别"><option value="">全部类别</option></select><select id="status" aria-label="筛选"><option value="">全部样本</option><option value="known">有正标注</option><option value="missing">缺失 / 全零</option><option value="far">间隙较大</option><option value="miss">区间未重叠</option><option value="amb">多组候选</option></select></div>
+<input type="search" id="query" placeholder="搜索动作、部位或编号" aria-label="搜索"><div id="list"></div></aside></main>
+<script>
+const data=INSERT_DATA,rows=data.rows,$=x=>document.getElementById(x),v=$('movie'),range=$('seek');
+let row;
+const labels={hand:'掌',leg:'腿',back:'背',stomach:'腹',chest:'胸',arm:'臂',head:'头',neck:'颈',foot:'足',butt:'臀',shoulder:'肩',waist:'腰'};
+const part=x=>(x.includes('left')?'左':x.includes('right')?'右':'')+labels[x.replace(' (palm)','').split(' ').at(-1)];
+function add(target,tag,txt){let e=document.createElement(tag);e.textContent=txt;target.append(e);return e}
+function btn(target,title,f){let b=add($(target),'button',title);b.onclick=f;return b}
+$('count').textContent=data.summary.categories+' 类　/　'+rows.length+' 段　/　原体型 · 30 fps';
+for(let k of new Set(rows.map(r=>r.category)))add($('cls'),'option',k).value=k;
+function list(){
+ const q=$('query').value.trim().toUpperCase(),s=$('status').value,c=$('cls').value;
+ $('list').replaceChildren();
+ for(let r of rows){
+  const t=r.selection,desc=t.regions.map(part).join('·');
+  if(c&&c!==r.category||!(r.name+r.intent+desc).toUpperCase().includes(q))continue;
+  if(s&&!({known:r.annotations?.length,missing:!r.annotations?.length,far:t.patch.median_mm>35,miss:r.flags.includes('区间未重叠'),amb:r.flags.includes('多组候选接近')})[s])continue;
+  const b=btn('list',r.name,()=>{select(r);if(innerWidth<880)scrollTo(0,0)});
+  b.classList.toggle('on',r===row);add(b,'b',desc)
+ }
+ $('total').textContent=$('list').childElementCount+' 段';
+}
+function bands(id,runs){
+ const box=$(id);box.replaceChildren();
+ for(let [a,b] of runs){const s=add(box,'span','');s.style.left=100*a/row.frames+'%';s.style.width=100*(b-a)/row.frames+'%'}
+ add(box,'i','');
+}
+function update(){
+ const t=Math.min(row.frames-1,Math.floor(v.currentTime*30+.0001));range.value=t;$('frame').value=t+' / '+(row.frames-1);
+ for(let i of document.querySelectorAll('.track i'))i.style.left=100*(t+.5)/row.frames+'%';
+}
+function seek(t){v.pause();v.currentTime=(Math.min(Math.max(0,t),row.frames-1)+.35)/30;update()}
+function select(r){
+ row=r;history.replaceState(null,'',location.href.split('#')[0]+'#'+r.name);
+ const s=r.selection,p=s.patch,k=s.frame;
+ $('name').textContent=r.name;$('desc').textContent='意图假设　'+r.intent;
+ $('issue').textContent=r.flags.join(' · ');$('texts').replaceChildren();
+ for(let text of r.captions)add($('texts'),'p',text);
+ $('pair').textContent=s.regions.map(part).join(' × ')+'　候选 '+s.span[0]+'–'+(s.span[1]-1)+' 帧';
+ $('gap').textContent='定位帧局部间隙 '+p.median_mm.toFixed(1)+' mm';
+ $('info').textContent='黄菱形为定位帧候选点。'+(r.annotations===null?'数据集无时序文件。':r.annotations.length?'原标注包含 '+r.annotations.length+' 个时段，覆盖任意身体部位。':'原始时序标注全零。')+' 接近不等于已接触。';
+ $('loc').textContent='与已有首条文字区域标注对比，'+({same:'双方候选区域都有交集',reversed:'交换人物顺序后有交集',different:'区域不一致',empty:'无可比区域'})[r.caption_match]+'。'+'R75 分区 '+r.region_ids.map(x=>x.join('/')).join(' × ')+'。人物 '+(p.source+1)+' 顶点 '+p.vertex+' 投影到对方三角面 '+p.face+'。近邻采样 '+p.support+' 点。'+r.leg_axis.map(([i,t])=>'人物 '+i+' 的候选点沿髋到膝方向投影为 '+(t*100).toFixed(1)+'%（髋 0%，膝 100%）。').join('');
+ $('jointList').replaceChildren();
+ for(let i of [1,2]){
+  const group=add($('jointList'),'div',''),color=i===1?'#165b9c':'#a54d17';
+  add(group,'strong',i===1?'蓝方':'橙方').style.color=color;
+  add(group,'small','　'+r.priorities[i-1].map(t=>data.facets[t]).join(' · '));
+  for(let j of r.joints.filter(z=>z.actor===i)){
+   let entry=add(group,'div','');entry.className='entry';let line=add(entry,'div','');line.className='row';
+   add(line,'strong',j.label);let bar=add(line,'div','');bar.className='score';
+   add(bar,'div','').style.cssText='background:'+color+';width:'+100*j.weight+'%';
+   add(line,'span',(100*j.weight).toFixed(1)+'%');
+   const details=[],o=j.original;
+   for(let [key,label,unit] of [['path_mm','路径','mm'],['rotation_deg','相对起始转角峰值','°'],['height_range_mm','升降','mm'],['relative_rms_mm','相对位置波动','mm'],['max_reach_mm','伸展','mm'],['ankle_rise_mm','踝起伏','mm'],['finger_rotation_deg','指关节转角','°'],['peak_mm_frame','速度峰值','mm/帧'],['speed_peak_frame','速度峰值帧','']])if(o[key]!=null)details.push(label+' '+o[key].toFixed(unit?1:0)+unit);
+   for(let [key,label] of [['in_mm','挥入'],['out_mm','收回'],['response_mm','响应'],['travel_mm','位移']])if(o[key])details.push(label+' ['+o[key].map(Math.round).join(', ')+'] mm');
+   if(o.angle_range_deg)details.push('夹角 '+o.angle_range_deg.map(Math.round).join('–')+'°');
+   add(entry,'small',details.join(' · '));
+  }
+ }
+ bands('geom',[s.span]);bands('ann',r.annotations||[]);
+ $('peak').textContent='定位帧 '+k;range.max=r.frames-1;v.pause();v.poster='media/'+r.name+'.jpg';
+ v.onloadedmetadata=()=>{v.playbackRate=+$('speed').value;seek(k)};
+ v.src=$('videoLink').href='media/'+r.name+'.mp4';list();
+}
+$('play').onclick=v.onclick=()=>v.paused?v.play():v.pause();
+$('all').onclick=()=>{v.currentTime=0;v.play()};$('peak').onclick=()=>seek(row.selection.frame);
+$('prev').onclick=()=>seek(+range.value-1);$('next').onclick=()=>seek(+range.value+1);range.oninput=()=>seek(+range.value);
+$('speed').onchange=()=>v.playbackRate=+$('speed').value;
+v.onplay=()=>$('play').textContent='暂停';v.onpause=()=>$('play').textContent='播放';
+v.ontimeupdate=v.onseeked=update;
+if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(function tick(){update();v.requestVideoFrameCallback(tick)});
+$('query').oninput=$('cls').onchange=$('status').onchange=list;
+for(let [text,prefix] of [['握手','G024T000A001'],['踢腿','G057T001A005'],['拍腿','G050T005A027'],['击掌','G053T003A016']])btn('links',text,()=>{$('query').value=$('cls').value=$('status').value='';select(rows.find(r=>r.name.startsWith(prefix)))});
+select(rows.find(r=>r.name===location.hash.slice(1))||rows.find(r=>r.name.startsWith('G057T001A005')));
+</script></html>
