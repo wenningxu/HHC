@@ -18,6 +18,8 @@ QUANTIZER_NAMES = (
 
 
 def _quantizer_names(module):
+    if getattr(module, 'channel_names', None) == ('motion',):
+        return ('quantizer',)
     if getattr(module, 'channel_names', None) == ('body', 'root'):
         return ('quantizer_upper', 'quantizer_root')
     return QUANTIZER_NAMES

@@ -1,8 +1,4 @@
-"""Cloud-only native HHC VQ rebuild with complete, contract-bound recovery.
-
-This is a fresh branch, not a recovery of the unavailable historical VQ185k.
-Original model, loss, warmup, scheduler and validation equations are retained.
-"""
+"""Native SMPL VQ training on Edmond, with split and shape-only single-codebook models."""
 import argparse
 import fcntl
 import hashlib
@@ -24,12 +20,15 @@ from dataset.interhuman_interx_raw import InterHumanInterXRaw
 from dataset.interhuman_smpl_pair import to_interhuman
 from dataset.interhuman_hhc_adapter import OfficialInterHumanAdapter
 from models.vqvae_interhuman_smpl_raw import NativeSMPLFK,VQSMPLRaw,RawNormalizer,RawLoss
+from models.vqvae_interhuman_single import SingleVQ128,SingleNormalizer,pack_motion,fk_layout
+from utils.rotation_conversions import rotation_6d_to_matrix
 from models.interhuman_evaluator_wrapper import InterHumanEvaluatorWrapper,load_official_metrics_module
 from tools.reconstruct_interhuman_raw_body import load_model
 from tools.score_fair_interhuman_main import main_metrics_from_embeddings
 from utils.quantizer_state import quantizer_training_state,restore_quantizer_training_state
 from utils.runtime import evaluating,preserving_rng_state
 from utils.hhc_resumable_batches import ResumableWindowBatches
+from dataset.interhuman_smpl_canonical import CanonicalVQWindows,LengthBucketBatches
 
 
 def write_json(path,data):
@@ -51,6 +50,8 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
     rows=[]
     geometry_sum=0.
     geometry_count=0
+    angle_sum=angle_count=0
+    single=isinstance(net,SingleVQ128)
     with preserving_rng_state(),evaluating(net):
         for i in range(count):
             raw=data.motions[i]
@@ -58,11 +59,23 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
             start=(len(raw)-length)//2
             target=raw[start:start+length].to(device)
             beta=data.betas[i][None].to(device)
-            gender=torch.ones(1,2,dtype=torch.long,device=device)
             mean,std=data.mean.to(device),data.std.to(device)
-            pred,_,_=net(((target-mean)/std)[None],beta,gender)
-            pred=(pred[0]*std+mean).reshape(length,23,12)
+            if single:
+                mean,std=pack_motion(mean),pack_motion(std)
+                pred,_,_=net(((pack_motion(target)-mean)/std)[None],beta)
+                pred=fk_layout(pred[0]*std+mean).reshape(length,23,12)
+            else:
+                gender=torch.ones(1,2,dtype=torch.long,device=device)
+                pred,_,_=net(((target-mean)/std)[None],beta,gender)
+                pred=(pred[0]*std+mean).reshape(length,23,12)
             target=target.reshape(length,23,12)
+            # Exclude root and the two identity wrist slots in official serialization.
+            if single:
+                pa=rotation_6d_to_matrix(pred[:,1:20].reshape(-1,6).double())
+                ta=rotation_6d_to_matrix(target[:,1:20].reshape(-1,6).double())
+                angles=torch.acos((((pa*ta).sum((-2,-1))-1)/2).clamp(-1,1))
+                angle_sum+=angles.sum().item()
+                angle_count+=angles.numel()
             pj=fk(pred[None],beta)
             tj=fk(target[None],beta)
             for p,t in zip(pj,tj):
@@ -88,7 +101,9 @@ def validate(net,data,fk,smpl,adapter,evaluator,metrics,device,count=480):
             text_emb.append(t.cpu().numpy()); pred_emb.append(z.cpu().numpy()); gt_emb.append(ref.cpu().numpy())
         result=main_metrics_from_embeddings(np.concatenate(text_emb),np.concatenate(pred_emb),np.concatenate(gt_emb),
                                            metrics,batch_size=96,random_seed=20260130)
-        result.update(body_mpjpe_mm=1000*geometry_sum/geometry_count,protocol='fixed_val_first480_center_max300_raw_smpl_v1')
+        result.update(body_mpjpe_mm=1000*geometry_sum/geometry_count,protocol='fixed_val_first480_center_max300_raw_smpl_v1' if not hasattr(data,'archive') else 'val_first480_intergen_crop_seed20260130_canonical_floor4_smpl_v1')
+        if single:
+            result['local19_deg']=float(np.degrees(angle_sum/angle_count))
         return result
 
 
@@ -105,7 +120,12 @@ def main():
     p.add_argument('--gpu-memory-fraction',type=float,default=.2)
     p.add_argument('--wandb-mode',choices=['disabled','online','offline'],default='disabled')
     p.add_argument('--seed',type=int,default=123)
+    p.add_argument('--milestone-every',type=int,default=0,help='also keep step{N}.pth every N steps (0=off)')
+    p.add_argument('--architecture',choices=['split','single128'],default='split')
+    p.add_argument('--data-policy',choices=['legacy','canonical_aug','canonical_floor16'],default='legacy',
+                   help='canonical_aug: per-window canonical frame (person1 frame0 pelvis at origin, facing +z), mirror/person swap p=.5')
     args=p.parse_args()
+    single=args.architecture=='single128'
     if str(ROOT)!='/workspace/HHC' or args.device!='cuda:0':
         raise RuntimeError('This entrypoint only runs on the attributed cloud GPU')
     if not 0<args.gpu_memory_fraction<=.25:raise ValueError('Limit VQ process to at most 25% GPU memory')
@@ -128,16 +148,26 @@ def main():
         print(line,flush=True)
         with (args.output/'metrics.jsonl').open('a') as stream: stream.write(line+'\n')
     fk=NativeSMPLFK()
-    train=InterHumanInterXRaw(args.data,'train',fk)
-    val=InterHumanInterXRaw(args.data,'val',fk,window=None,stats=(train.mean,train.std))
-    np.savez(args.output/'normalization.npz',mean=train.mean.numpy(),std=train.std.numpy())
+    canonical=args.data_policy in ('canonical_aug','canonical_floor16')
+    floor16=args.data_policy=='canonical_floor16'
+    if canonical:
+        train=CanonicalVQWindows(args.data,'train',fk,seed=args.seed,floor=floor16,min_frames=16 if floor16 else None,
+                                 stats_device=args.device if floor16 else None)
+        val=CanonicalVQWindows(args.data,'val',fk,window=None,stats=(train.mean,train.std),augment=False,floor=floor16)
+    else:
+        train=InterHumanInterXRaw(args.data,'train',fk)
+        val=InterHumanInterXRaw(args.data,'val',fk,window=None,stats=(train.mean,train.std))
+    mean,std=(pack_motion(train.mean),pack_motion(train.std)) if single else (train.mean,train.std)
+    np.savez(args.output/'normalization.npz',mean=mean.numpy(),std=std.numpy())
     assert len(val.ids)>=480
-    write_json(args.output/'validation_panel.json',{'ids':val.ids[:480],'crop':'center, floor(T/4)*4, max300',
+    write_json(args.output/'validation_panel.json',{'ids':val.ids[:480],
+                                                 'crop':'InterGen: >300 random 300 (seed20260130) else from 0, floor4' if canonical else 'center, floor(T/4)*4, max300',
                                                  'caption':'first released line','split':'val','seed':20260130})
-    batches=ResumableWindowBatches(len(train),256,args.seed)
-    net=VQSMPLRaw(args).to(args.device)
+    batches=LengthBucketBatches(train,256,args.seed) if floor16 else ResumableWindowBatches(len(train),256,args.seed)
+    net=(SingleVQ128 if single else VQSMPLRaw)(args).to(args.device)
     fk=fk.to(args.device)
-    objective=RawLoss(args,fk,RawNormalizer(train.mean,train.std,args.device))
+    normalizer=(SingleNormalizer if single else RawNormalizer)(mean,std,args.device)
+    objective=RawLoss(args,fk,normalizer)
     optimizer=torch.optim.AdamW(net.parameters(),lr=2e-4,betas=(.9,.99),weight_decay=2e-5)
     scheduler=torch.optim.lr_scheduler.CosineAnnealingLR(optimizer,T_max=args.schedule_steps,eta_min=0)
     sources=['tools/train_hhc_native_vq_cloud.py','train/train_vq_interhuman_smpl_raw.py','models/vqvae_interhuman_smpl_raw.py',
@@ -155,6 +185,15 @@ def main():
               'wandb_mode':args.wandb_mode,
               'loss_weights':{'main':1,'Joint':3,'Velocity':100,'Rotation':.01,'Root':.1,'FootContact':10,'DistanceMap':.1,'commit':.02},
               'sources':{s:hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in sources},
+              **({'milestone_every':args.milestone_every} if args.milestone_every else {}),
+              **({'data_policy':'canonical_floor16','data_policy_sources':{s:hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in
+                  ['dataset/interhuman_smpl_canonical.py','dataset/interhuman_smpl_mirror.py']},
+                  'data_policy_notes':'canonical_aug + official InterGen put-on-floor (per person, min of 22 joints over each window/crop -> 0, after canonicalisation; train/stats/val); train motions >=16 frames: >=64 all 64-frame windows, 16..63 whole clip floor4 with T entries each (frame-weighted), length-bucketed batches of 256 (drop_last per bucket), plan = f(seed,epoch); augmentation keyed by (seed,epoch,position in epoch)'}
+                 if floor16 else {}),
+              **({'data_policy':'canonical_aug','data_policy_sources':{s:hashlib.sha256((ROOT/s).read_bytes()).hexdigest() for s in
+                  ['dataset/interhuman_smpl_canonical.py','dataset/interhuman_smpl_mirror.py']},
+                  'data_policy_notes':'all 64-frame windows (no historical off-by-one), canonical per window, mirror p.5, person swap p.5, deterministic in (seed,epoch,index); stats over all canonical windows without augmentation; val = >=15 frames, InterGen crop (>300 random 300 with seed20260130, else from 0), floor4, canonical, first 480'}
+                 if args.data_policy=='canonical_aug' else {}),
               'dataset_manifest_sha256':hashlib.sha256((args.data/'manifest.json').read_bytes()).hexdigest(),
               'notes':['Original Inter-X raw slots, no hand channel; no speed features as model inputs.',
                        'Y-up global basis and pelvis root; invertible to native SMPL with original beta.',
@@ -165,6 +204,19 @@ def main():
                        'Same historical window distribution; resumable batch order differs. Not a bitwise historical reproduction.',
                        'All model/optimizer/EMA/RNG/batch cursor recovery stays cloud-only.',
                        'Checkpoint retention: latest, best val FID, step175000 only; do not accumulate milestones.']}
+    if single:
+        contract.update(schema='hhc_interhuman_single128_v1',origin='single128_from_scratch',
+                        architecture='single128',latent_dims=[128],shape_condition_dim=20,
+                        feature_dim=270,decoder_channels=148,gender=False,shape_dropout=0,
+                        tokens_per_four_frames=1,ema_decay=args.mu,
+                        batch_order=('length-bucketed floor16, seed and epoch determine batch plan'
+                                     if floor16 else contract['batch_order']),
+                        notes=['Two-person rotations and pelvis XYZ jointly encoded.',
+                               'No velocity slots in motion reconstruction. FK differences still supervise speed.',
+                               'Both raw betas enter decoder directly. No gender input.',
+                               'Validation uses the same panel as the split baseline.'])
+        for src in ('models/vqvae_interhuman_single.py','models/resnet.py','utils/rotation_conversions.py'):
+            contract['sources'][src]=sha(ROOT/src)
     contract_hash=hashlib.sha256(json.dumps(contract,sort_keys=True,separators=(',',':')).encode()).hexdigest()
     contract_path=args.output/'training_contract.json'
     if args.resume:assert json.loads(contract_path.read_text())==contract,'Resume contract mismatch'
@@ -193,7 +245,7 @@ def main():
         assert receipt['sha256']==sha(args.output/'latest.pth')
         saved=torch.load(args.output/'latest.pth',map_location='cpu',weights_only=False)
         assert saved['contract_sha256']==contract_hash
-        assert torch.equal(saved['mean'],train.mean) and torch.equal(saved['std'],train.std)
+        assert torch.equal(saved['mean'],mean) and torch.equal(saved['std'],std)
         net.load_state_dict(saved['net'],strict=True)
         assert not restore_quantizer_training_state(net,saved['quantizer_training_state'])
         assert all(torch.equal(v.detach().cpu(),saved['net'][k]) for k,v in net.state_dict().items())
@@ -220,9 +272,17 @@ def main():
         step=0 if warmup else update-999
         if warmup:
             for group in optimizer.param_groups: group['lr']=.0002*(update+1)/1001
-        x,beta,gender=default_collate([train[index] for index in batches.draw()])
-        x,beta,gender=x.to(args.device),beta.to(args.device),gender.to(args.device)
-        pred,commit,perplexity=net(x,beta,gender)
+        if canonical:
+            drawn,keys=batches.draw() if floor16 else (batches.draw(),None)
+            batch=train.batch(drawn,batches.epoch,args.device,keys=keys,with_gender=not single)
+        else:
+            batch=default_collate([train[index] for index in batches.draw()])
+        x,beta=batch[0].to(args.device),batch[1].to(args.device)
+        if single:
+            x=pack_motion(x)
+            pred,commit,perplexity=net(x,beta)
+        else:
+            pred,commit,perplexity=net(x,beta,batch[2].to(args.device))
         components=objective(pred,x,beta)
         loss=sum(components.values())+.02*commit
         if not torch.isfinite(loss): raise FloatingPointError(f'Nonfinite loss update{update}: {components}')
@@ -234,7 +294,7 @@ def main():
         optimizer.step()
         if not warmup: scheduler.step()
         if update<=8 or update%200==0:
-            row={'event':'train','update':update,'step':step,'warmup':warmup,'loss':loss.item(),
+            row={'event':'train','update':update,'step':step,'warmup':warmup,'loss':loss.item(),'frames':x.shape[1],
                  'lr':optimizer.param_groups[0]['lr'],'perplexity':perplexity.tolist(),
                  'elapsed_s':time.monotonic()-started,'gpu_peak_gib':torch.cuda.max_memory_allocated(args.device)/1024**3,
                  **{k:v.item() for k,v in components.items()},'commit':commit.item()}
@@ -254,7 +314,7 @@ def main():
                 raise RuntimeError('Disk below 2 GiB: stop before overwriting last valid checkpoint')
             state={'net':net.state_dict(),'optimizer':optimizer.state_dict(),'scheduler':scheduler.state_dict(),
                    'quantizer_training_state':quantizer_training_state(net),'update':update,'step':step,
-                   'best_fid':best,'best_step':best_step,'mean':train.mean,'std':train.std,
+                   'best_fid':best,'best_step':best_step,'mean':mean,'std':std,
                    'torch_rng':torch.get_rng_state(),'cuda_rng':torch.cuda.get_rng_state_all(),
                    'numpy_rng':np.random.get_state(),'python_rng':random.getstate(),'manifest':manifest,
                    'batch_order':batches.state_dict(),'contract_sha256':contract_hash}
@@ -262,9 +322,10 @@ def main():
             torch.save(state,pending); pending.replace(args.output/'latest.pth')
             write_json(args.output/'latest.receipt.json',{'update':update,'step':step,'bytes':(args.output/'latest.pth').stat().st_size,
                 'sha256':sha(args.output/'latest.pth'),'contract_sha256':contract_hash,'cloud_only':True})
-            for wanted,name in ((is_best,'best_fid.pth'),(step==175000,'step175000.pth')):
+            milestone=bool(args.milestone_every) and step>0 and step%args.milestone_every==0
+            for wanted,name in ((is_best,'best_fid.pth'),(step==175000,'step175000.pth'),(milestone,f'step{step:06d}.pth')):
                 if wanted:
-                    torch.save({'net':net.state_dict(),'step':step,'mean':train.mean,'std':train.std,'manifest':manifest},pending)
+                    torch.save({'net':net.state_dict(),'step':step,'mean':mean,'std':std,'manifest':manifest},pending)
                     pending.replace(args.output/name)
         manifest.update(last_update=update,last_step=step,best_fid=None if best_step is None else best,best_step=best_step)
         if update<=8 or update%200==0: write_json(args.output/'training_manifest.json',manifest)
