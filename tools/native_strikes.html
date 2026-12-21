@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Inter-X · 原体型击掌对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f5f8;font:14px/1.5 system-ui,sans-serif;color:#193344}
+header,main{max-width:1480px;margin:auto;padding:14px 3vw}header,nav,.row,.line{display:flex;align-items:center;flex-wrap:wrap;gap:8px}header,.line{justify-content:space-between}
+h1,h2{font-size:19px;letter-spacing:.02em;margin:0}h2{font-family:monospace}header span,small,p{color:#506979}small{font-size:13px}
+main{padding-top:0;display:grid;grid-template-columns:minmax(0,1fr) 295px;gap:16px}section,aside{background:white;min-width:0;border-radius:14px;border:1px solid #dfe6eb;padding:14px}
+aside{align-self:start;position:sticky;top:10px}video{display:block;max-height:62vh;width:100%;background:#f3f7fa;border-radius:8px;margin:9px auto;cursor:pointer}
+button,input,select,a{font:inherit;color:inherit;border-radius:7px;border:1px solid #d2dee5;background:#fff;padding:6px 10px;min-width:0}
+button,select,a,input[type=range]{cursor:pointer}a{text-decoration:none}button:hover,a:hover{background:#eef6f8}button.on,#play{background:#116e68;color:#fff;border-color:#116e68}
+#list{max-height:calc(100vh - 224px);overflow:auto;margin-top:12px}#list button{display:flex;align-items:center;gap:10px;width:100%;border:0;margin:2px auto;font:14px/1.8 monospace}
+#list button span{margin-left:auto}#list button:not(.on) b{color:#778697}#list button:not(.on) span{color:#087870}#list button:not(.on) span.warn,.warn{color:#994917}
+#search{width:100%;margin:10px auto}#seek{flex:1;accent-color:#116e68;padding:0}output{font:14px monospace}nav{margin:9px 0}.tag{padding:4px 9px;border-radius:6px;background:#e4f5f1;color:#086b62;font-weight:600}
+.tag.warn{background:#fff0dd;color:#934712}#info{background:#f2f6f8;padding:12px;border-radius:8px;margin-top:12px}
+#info .row{gap:15px}#info p{margin:6px 0 0}details{margin-top:12px;color:#506979}summary{cursor:pointer}#error{color:#9a3511}#error:empty{display:none}
+@media(max-width:900px){main{grid-template-columns:minmax(0,1fr);padding:0 8px 15px}aside{position:static}section,aside{padding:9px}button,select,a{padding:6px 8px}h2{font-size:16px}body{font-size:13px}#list{max-height:380px}header{padding:10px}#info .row{gap:5px}}
+</style>
+<header><h1>Inter-X　/　原体型击掌对照</h1><span id="count"></span></header>
+<main>
+<section>
+<div class="line"><h2 id="title"></h2><span class="tag" id="status"></span></div>
+<nav id="events" aria-label="选择手对和击掌时刻"></nav>
+<div id="error"></div>
+<video playsinline loop muted preload="auto" id="movie" aria-label="左侧原动作，右侧修复，画面同步"></video>
+<div class="row"><output id="frame"></output><input aria-label="原动作帧号" type="range" id="seek"><button id="prev">−1 帧</button><button id="next">+1 帧</button></div>
+<nav><button id="play">暂停</button><select id="speed" aria-label="播放速度"><option value=".25">0.25×</option><option value=".5">0.5×</option><option value="1">1×</option></select>
+<span class="row" id="jump"></span><button id="full">完整动作 1×</button><a id="link" target="_blank" rel="noopener">打开视频 ↗</a></nav>
+<div id="info"></div><nav id="inspect"></nav>
+<details><summary>如何看接触与挥向</summary>
+<p>两侧都是 Inter-X 原始体型，使用相同相机、相同时间轴。原片从第 0 帧计，每秒 30 帧。上方看身体和挥臂，下方只显示这对手的网格，镜头随手移动。点击任一击掌按钮可循环慢放，点击帧号可定格。方向键逐帧，空格播放。</p>
+<p>手对按蓝方、橙方排序。挥入方向按中心帧前 5 帧至中心帧的手腕位移对比，原位移不超过 75 mm 时不报角度。连续至少两帧，每侧至少 15 个掌心采样点与对方掌面相距不超过 3 mm，并且两边都有接触、手部穿入深度不超过 3 mm。接触区间内另查四分之一帧的掌面覆盖。过渡峰值是前后各 10 帧内按四分之一帧采样的手部穿入深度，超过 5 mm 标记复核。完整动作另按原帧率检查对应手对。</p>
+<p>同时检查原手腕朝向、位置、挥入和挥出方向、加速度、关节转动与击掌时的其他碰撞。自动检查通过仍需目看动作自然度。待复核项保留候选方便排查，未进入通过集。</p></details>
+</section>
+<aside>
+<div class="line"><strong>全部片段</strong><button id="side">回到 G053 示例</button></div>
+<input id="search" type="search" placeholder="搜索动作编号或序号" aria-label="搜索">
+<div class="line"><select id="filter" aria-label="筛选"><option value="">全部状态</option><option value="ok">检查通过</option><option value="review">待复核</option><option value="intent">挥向 / 位移</option><option value="acceleration">加速度</option><option value="depth">穿插</option><option value="uncertain">时序待确认</option></select><small id="total"></small></div>
+<div id="list"></div>
+</aside>
+</main>
+<script>
+const rows=INSERT_ROWS;
+const el=id=>document.getElementById(id), movie=el('movie'), seek=el('seek'), fps=30;
+const labels={intent:'手腕朝向、挥向或位移偏差',acceleration:'手腕加速度偏高',penetration:'过渡穿插',track:'完整动作中其他时刻仍有手部穿插',uncertain:'手对或时序待确认',missing:'部分时刻未修复',other_body:'碰到对方其他部位',contact:'掌面接触未通过',lost_contact:'帧间接触不足',arm:'关节角度或转速偏大',self:'手部自穿插'};
+const pad=n=>('0'+n).slice(-2), pair=s=>[...s].map(c=>c==='R'?'右':'左').join(' / ');
+const clean=rows.filter(x=>!x.issues.length).length;
+el('count').textContent=rows.length+' 段原动作　·　'+clean+' 段通过检查　·　'+(rows.length-clean)+' 段待复核';
+let row,eventIndex=0,whole=false,offset=0,end=0;
+function button(parent,label,click,active=false){
+ const b=document.createElement('button');b.textContent=label;b.onclick=click;b.classList.toggle('on',active);el(parent).append(b);return b;
+}
+function list(){
+ const text=el('search').value.trim().toUpperCase(), filter=el('filter').value;
+ el('list').replaceChildren();
+ for(const item of rows){
+  if(text&&!item.name.includes(text)&&!pad(item.id).includes(text))continue;
+  const flags=item.issues, bad=flags.length>0;
+  if(filter&&!(filter==='ok'?!bad:filter==='review'?bad:filter==='depth'?flags.some(s=>['track','penetration'].includes(s)):flags.includes(filter)))continue;
+  const b=button('list','',()=>{select(item.id);if(innerWidth<=900)window.scrollTo(0,0)},item===row);
+  b.innerHTML='<b>'+pad(item.id)+'</b>'+item.name+'<span class="'+(bad?'warn':'')+'">'+(bad?'复核':'通过')+'</span>';
+ }
+ el('total').textContent=el('list').childElementCount+' 段';
+}
+function select(i){
+ row=rows[i]||rows[40];history.replaceState(null,'',location.href.split('#')[0]+'#'+row.id);
+ el('title').textContent=row.name;
+ el('status').textContent=row.issues.length?'候选 · 待复核':'自动检查通过';
+ el('status').classList.toggle('warn',!!row.issues.length);
+ list();show(0,!row.events.length);
+}
+function update(){
+ const t=Math.min(end-1,Math.max(offset,offset+Math.floor(movie.currentTime*fps+.0001)));
+ seek.value=t;el('frame').value=t+' / '+(row.frames-1);
+}
+function go(t){
+ movie.pause();movie.currentTime=(Math.min(end-1,Math.max(offset,t))-offset+.35)/fps;update();
+}
+function play(){movie.play().catch(err=>{if(err.name!=='AbortError')el('error').textContent='请点击播放，或用支持 H.264 的浏览器打开。'})}
+function toggle(){movie.paused?play():movie.pause()}
+function show(index,all){
+ eventIndex=index;whole=all;
+ const e=row.events[index], name='media/'+pad(row.id)+(whole?'':'-'+index);
+ offset=whole?0:e.start;end=whole?row.frames:e.stop;seek.min=offset;seek.max=end-1;
+ el('events').replaceChildren();el('jump').replaceChildren();el('error').textContent='';
+ row.events.forEach((r,i)=>button('events',pair(r.event[0])+'　'+r.event[1]+'–'+(r.event[2]-1)+' 帧',()=>show(i,false),i===index&&!whole));
+ el('full').textContent=whole?'返回掌面慢放':'完整动作 1×';
+ el('full').disabled=!e;
+ let html='';
+ if(e){
+  const [s,l,h]=e.event, m=Math.floor((l+h)/2);
+  const point=(a)=>a[m-l].map(q=>q.points).join(' / ');
+  const incoming=e.incoming_deg.map(x=>x===null?'小幅移动':x.toFixed(1)+'°').join(' / ');
+  const angles=key=>e.intent.map(x=>x[key].toFixed(1)+'°').join(' / ');
+  const ok=!e.issues.some(k=>['contact','lost_contact','self'].includes(k));
+  for(let t=l;t<h;t++)button('jump',t+' 帧',()=>go(t));
+  html='<div class="row"><strong>'+(ok?'连续掌面接触 '+(h-l)+' 帧':'掌面接触待核查')+'</strong><span>第 '+m+' 帧近掌点数　'+point(e.before)+' → '+point(e.contact)+'</span><span>接触帧最大穿入　'+Math.max(...e.impact_mm).toFixed(2)+' mm</span></div>'+
+   '<p>蓝方 / 橙方　·　挥入方向变化 '+incoming+'　·　中心帧手腕朝向变化 '+angles('center_deg')+'　·　过渡穿入峰值 '+e.peak_mm.toFixed(2)+' mm（第 '+e.peak_frame+' 帧）</p>';
+ }
+ if(row.issues.length)html+='<p class="warn">整段待复核　'+row.issues.map(k=>labels[k]||k).join('、')+'</p>';
+ if(row.missed.length)html+='<p class="warn">未修复　'+row.missed.map(([s,k])=>pair(s)+' 第 '+k+' 帧').join('，')+'</p>';
+ el('info').innerHTML=html;
+ el('inspect').replaceChildren();
+ const locate=t=>{
+  if(!whole)show(index,true);
+  const jump=()=>go(t);
+  if(movie.readyState>=1)jump();else movie.addEventListener('loadedmetadata',jump,{once:true});
+ };
+ row.missed.forEach(([s,k])=>button('inspect','查看未修复帧 '+k,()=>locate(k)));
+ for(const [s,track] of Object.entries(row.track))if(track.over5)button('inspect',pair(s)+' 穿插峰值 · '+track.peak_frame+' 帧',()=>locate(track.peak_frame));
+ el('link').href=name+'.mp4';
+ movie.pause();movie.poster=whole?'':name+'.jpg';movie.src=name+'.mp4';movie.defaultPlaybackRate=whole?1:.25;
+ el('speed').value=whole?'1':'.25';movie.playbackRate=movie.defaultPlaybackRate;update();play();
+}
+el('play').onclick=movie.onclick=toggle;
+movie.onpause=()=>el('play').textContent='播放';movie.onplay=()=>el('play').textContent='暂停';
+movie.onseeked=movie.ontimeupdate=update;movie.onerror=()=>el('error').textContent='无法读取本段视频，请确保 media 目录与网页一起保存。';
+if(movie.requestVideoFrameCallback)movie.requestVideoFrameCallback(function tick(){update();movie.requestVideoFrameCallback(tick)});
+seek.oninput=()=>go(+seek.value);
+el('speed').onchange=()=>movie.playbackRate=+el('speed').value;
+el('prev').onclick=()=>go(+seek.value-1);el('next').onclick=()=>go(+seek.value+1);
+el('full').onclick=()=>show(eventIndex,!whole);
+el('filter').onchange=el('search').oninput=list;
+el('side').onclick=()=>{el('filter').value=el('search').value='';select(40);window.scrollTo(0,0)};
+document.onkeydown=e=>{
+ if(['INPUT','SELECT','BUTTON'].includes(e.target.tagName))return;
+ if(['ArrowLeft','ArrowRight',' '].includes(e.key)){e.preventDefault();e.key===' '?toggle():go(+seek.value+(e.key==='ArrowRight'?1:-1))}
+};
+select(parseInt(location.hash.slice(1),10));
+</script>
+</html>

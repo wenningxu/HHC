@@ -1,0 +1,824 @@
+{
+  "G013T004A016R011": {
+    "events": [
+      [
+        "LL",
+        50
+      ]
+    ],
+    "certain": true
+  },
+  "G029T003A016R012": {
+    "events": [
+      [
+        "LL",
+        51
+      ]
+    ],
+    "certain": true
+  },
+  "G032T003A016R007": {
+    "events": [
+      [
+        "RL",
+        50
+      ],
+      [
+        "LR",
+        52
+      ],
+      [
+        "LR",
+        108
+      ],
+      [
+        "RL",
+        108
+      ]
+    ],
+    "certain": true
+  },
+  "G012T003A016R010": {
+    "events": [
+      [
+        "RR",
+        203
+      ],
+      [
+        "LL",
+        253
+      ]
+    ],
+    "certain": false
+  },
+  "G005T003A016R004": {
+    "events": [
+      [
+        "RR",
+        49
+      ]
+    ],
+    "certain": true
+  },
+  "G023T003A016R006": {
+    "events": [
+      [
+        "RL",
+        81
+      ],
+      [
+        "LR",
+        83
+      ]
+    ],
+    "certain": true
+  },
+  "G018T003A016R008": {
+    "events": [
+      [
+        "LR",
+        72
+      ],
+      [
+        "RL",
+        72
+      ]
+    ],
+    "certain": true
+  },
+  "G013T004A016R008": {
+    "events": [
+      [
+        "RR",
+        44
+      ]
+    ],
+    "certain": true
+  },
+  "G029T003A016R010": {
+    "events": [
+      [
+        "LR",
+        36
+      ],
+      [
+        "RL",
+        36
+      ]
+    ],
+    "certain": true
+  },
+  "G053T003A016R006": {
+    "events": [
+      [
+        "LR",
+        57
+      ],
+      [
+        "RL",
+        57
+      ]
+    ],
+    "certain": true
+  },
+  "G011T003A016R005": {
+    "events": [
+      [
+        "LR",
+        39
+      ],
+      [
+        "RL",
+        39
+      ]
+    ],
+    "certain": true
+  },
+  "G052T003A016R011": {
+    "events": [
+      [
+        "RR",
+        44
+      ]
+    ],
+    "certain": true
+  },
+  "G004T007A016R009": {
+    "events": [
+      [
+        "RR",
+        86
+      ]
+    ],
+    "certain": true
+  },
+  "G015T003A016R006": {
+    "events": [
+      [
+        "LR",
+        91
+      ],
+      [
+        "RL",
+        91
+      ]
+    ],
+    "certain": true
+  },
+  "G014T003A016R012": {
+    "events": [
+      [
+        "RR",
+        44
+      ]
+    ],
+    "certain": true
+  },
+  "G004T007A016R011": {
+    "events": [
+      [
+        "RR",
+        39
+      ],
+      [
+        "LR",
+        57
+      ],
+      [
+        "RL",
+        80
+      ]
+    ],
+    "certain": false
+  },
+  "G048T003A016R006": {
+    "events": [
+      [
+        "LL",
+        48
+      ]
+    ],
+    "certain": true
+  },
+  "G037T003A016R005": {
+    "events": [
+      [
+        "LL",
+        78
+      ]
+    ],
+    "certain": true
+  },
+  "G019T003A016R010": {
+    "events": [
+      [
+        "LR",
+        71
+      ],
+      [
+        "RL",
+        71
+      ],
+      [
+        "LR",
+        92
+      ],
+      [
+        "RL",
+        92
+      ],
+      [
+        "RL",
+        111
+      ],
+      [
+        "LR",
+        112
+      ]
+    ],
+    "certain": true
+  },
+  "G011T003A016R007": {
+    "events": [
+      [
+        "LR",
+        50
+      ],
+      [
+        "RL",
+        53
+      ]
+    ],
+    "certain": true
+  },
+  "G018T003A016R009": {
+    "events": [
+      [
+        "LR",
+        54
+      ]
+    ],
+    "certain": true
+  },
+  "G014T003A016R010": {
+    "events": [
+      [
+        "LR",
+        64
+      ],
+      [
+        "RL",
+        64
+      ]
+    ],
+    "certain": true
+  },
+  "G050T003A016R009": {
+    "events": [
+      [
+        "LL",
+        23
+      ]
+    ],
+    "certain": true
+  },
+  "G004T007A016R010": {
+    "events": [
+      [
+        "LL",
+        45
+      ],
+      [
+        "LL",
+        77
+      ]
+    ],
+    "certain": true
+  },
+  "G054T004A016R005": {
+    "events": [
+      [
+        "LR",
+        44
+      ],
+      [
+        "RL",
+        45
+      ]
+    ],
+    "certain": true
+  },
+  "G021T003A016R010": {
+    "events": [
+      [
+        "RR",
+        61
+      ]
+    ],
+    "certain": true
+  },
+  "G020T003A016R007": {
+    "events": [
+      [
+        "RL",
+        74
+      ],
+      [
+        "LR",
+        75
+      ]
+    ],
+    "certain": true
+  },
+  "G014T003A016R011": {
+    "events": [
+      [
+        "RR",
+        43
+      ]
+    ],
+    "certain": true
+  },
+  "G018T003A016R005": {
+    "events": [
+      [
+        "RR",
+        82
+      ]
+    ],
+    "certain": true
+  },
+  "G022T003A016R006": {
+    "events": [
+      [
+        "RL",
+        34
+      ],
+      [
+        "LR",
+        35
+      ]
+    ],
+    "certain": true
+  },
+  "G041T006A016R007": {
+    "events": [
+      [
+        "RR",
+        15
+      ]
+    ],
+    "certain": true
+  },
+  "G032T003A016R009": {
+    "events": [
+      [
+        "LL",
+        65
+      ],
+      [
+        "RR",
+        91
+      ],
+      [
+        "LR",
+        130
+      ],
+      [
+        "RL",
+        132
+      ]
+    ],
+    "certain": true
+  },
+  "G058T003A016R007": {
+    "events": [
+      [
+        "RR",
+        29
+      ]
+    ],
+    "certain": true
+  },
+  "G034T004A016R009": {
+    "events": [
+      [
+        "RR",
+        165
+      ]
+    ],
+    "certain": true
+  },
+  "G048T003A016R010": {
+    "events": [
+      [
+        "LL",
+        43
+      ]
+    ],
+    "certain": true
+  },
+  "G040T003A016R008": {
+    "events": [
+      [
+        "LR",
+        39
+      ]
+    ],
+    "certain": true
+  },
+  "G059T001A016R019": {
+    "events": [
+      [
+        "RR",
+        72
+      ]
+    ],
+    "certain": true
+  },
+  "G037T003A016R008": {
+    "events": [
+      [
+        "RR",
+        67
+      ],
+      [
+        "LL",
+        86
+      ],
+      [
+        "RL",
+        135
+      ],
+      [
+        "LR",
+        135
+      ]
+    ],
+    "certain": true
+  },
+  "G031T004A016R005": {
+    "events": [
+      [
+        "RR",
+        92
+      ]
+    ],
+    "certain": true
+  },
+  "G017T003A016R007": {
+    "events": [
+      [
+        "LR",
+        50
+      ],
+      [
+        "RL",
+        56
+      ]
+    ],
+    "certain": true
+  },
+  "G053T003A016R007": {
+    "events": [
+      [
+        "RR",
+        85
+      ]
+    ],
+    "certain": true
+  },
+  "G017T003A016R008": {
+    "events": [
+      [
+        "RR",
+        80
+      ]
+    ],
+    "certain": true
+  },
+  "G040T003A016R010": {
+    "events": [
+      [
+        "LR",
+        41
+      ],
+      [
+        "RL",
+        42
+      ]
+    ],
+    "certain": true
+  },
+  "G019T003A016R011": {
+    "events": [
+      [
+        "RR",
+        65
+      ],
+      [
+        "LL",
+        115
+      ]
+    ],
+    "certain": true
+  },
+  "G014T003A016R009": {
+    "events": [
+      [
+        "RR",
+        35
+      ]
+    ],
+    "certain": true
+  },
+  "G031T004A016R009": {
+    "events": [
+      [
+        "LR",
+        68
+      ],
+      [
+        "RL",
+        69
+      ],
+      [
+        "LR",
+        141
+      ],
+      [
+        "RL",
+        141
+      ],
+      [
+        "LR",
+        186
+      ],
+      [
+        "RL",
+        188
+      ]
+    ],
+    "certain": true
+  },
+  "G044T003A016R011": {
+    "events": [
+      [
+        "RR",
+        194
+      ]
+    ],
+    "certain": false
+  },
+  "G044T003A016R010": {
+    "events": [
+      [
+        "LR",
+        74
+      ],
+      [
+        "RL",
+        87
+      ]
+    ],
+    "certain": true
+  },
+  "G050T003A016R006": {
+    "events": [
+      [
+        "LL",
+        40
+      ]
+    ],
+    "certain": true
+  },
+  "G030T006A016R002": {
+    "events": [
+      [
+        "RL",
+        39
+      ],
+      [
+        "LR",
+        40
+      ]
+    ],
+    "certain": true
+  },
+  "G013T004A016R010": {
+    "events": [
+      [
+        "RR",
+        74
+      ]
+    ],
+    "certain": true
+  },
+  "G051T003A016R009": {
+    "events": [
+      [
+        "LL",
+        49
+      ]
+    ],
+    "certain": true
+  },
+  "G014T003A016R008": {
+    "events": [
+      [
+        "RR",
+        61
+      ]
+    ],
+    "certain": true
+  },
+  "G033T003A016R011": {
+    "events": [
+      [
+        "RL",
+        54
+      ],
+      [
+        "LR",
+        65
+      ],
+      [
+        "RL",
+        81
+      ],
+      [
+        "LR",
+        90
+      ]
+    ],
+    "certain": true
+  },
+  "G033T003A016R006": {
+    "events": [
+      [
+        "RR",
+        96
+      ]
+    ],
+    "certain": true
+  },
+  "G025T003A016R005": {
+    "events": [
+      [
+        "RR",
+        63
+      ]
+    ],
+    "certain": true
+  },
+  "G045T003A016R010": {
+    "events": [
+      [
+        "LR",
+        7
+      ],
+      [
+        "RL",
+        8
+      ]
+    ],
+    "certain": true
+  },
+  "G033T003A016R008": {
+    "events": [
+      [
+        "LR",
+        33
+      ],
+      [
+        "RL",
+        36
+      ]
+    ],
+    "certain": true
+  },
+  "G046T003A016R008": {
+    "events": [
+      [
+        "LR",
+        28
+      ],
+      [
+        "RL",
+        29
+      ]
+    ],
+    "certain": true
+  },
+  "G026T003A016R009": {
+    "events": [
+      [
+        "LR",
+        39
+      ],
+      [
+        "RL",
+        39
+      ]
+    ],
+    "certain": true
+  },
+  "G016T003A016R006": {
+    "events": [
+      [
+        "RR",
+        54
+      ]
+    ],
+    "certain": true
+  },
+  "G057T003A016R010": {
+    "events": [
+      [
+        "LL",
+        21
+      ]
+    ],
+    "certain": true
+  },
+  "G019T003A016R009": {
+    "events": [
+      [
+        "RR",
+        52
+      ]
+    ],
+    "certain": true
+  },
+  "G019T003A016R007": {
+    "events": [
+      [
+        "RR",
+        60
+      ]
+    ],
+    "certain": true
+  },
+  "G042T003A016R010": {
+    "events": [
+      [
+        "RR",
+        59
+      ]
+    ],
+    "certain": true
+  },
+  "G030T006A016R003": {
+    "events": [
+      [
+        "RR",
+        37
+      ]
+    ],
+    "certain": true
+  },
+  "G047T003A016R007": {
+    "events": [
+      [
+        "RL",
+        47
+      ],
+      [
+        "LR",
+        52
+      ]
+    ],
+    "certain": true
+  },
+  "G030T006A016R004": {
+    "events": [
+      [
+        "RL",
+        38
+      ],
+      [
+        "LL",
+        47
+      ]
+    ],
+    "certain": true
+  },
+  "G043T003A016R011": {
+    "events": [
+      [
+        "RR",
+        16
+      ]
+    ],
+    "certain": true
+  },
+  "G026T003A016R005": {
+    "events": [
+      [
+        "RL",
+        52
+      ]
+    ],
+    "certain": true
+  }
+}
