@@ -8,12 +8,12 @@ small,.sub{color:#546c7a;font-size:13px}button,select,input{font:inherit;color:i
 @media(max-width:890px){main{display:flex;flex-direction:column;padding:10px;gap:12px}aside{height:auto;position:static;display:grid;grid-template-columns:1fr 1fr;gap:5px}aside header,#list,#links{grid-column:1/-1}#list{display:flex;height:66px}#list button{width:240px;flex-shrink:0;margin:0 5px 0 0}#list small{max-width:225px}.line{grid-template-columns:106px 1fr 90px;gap:3px;font-size:12px}.line output{font-size:11px}#timeline,.note{margin:5px 8px}#controls{margin:8px}button{padding:5px}h2{font-size:17px}.panel:not(.player){padding:10px}}
 </style>
 <main><aside>
-<header><h1>Inter-X · 接触复核</h1><span id="count"></span></header>
+<header><h1>Inter-X · 单点诊断</h1><span id="count"></span></header>
 <input type="search" id="search" placeholder="编号、动作、部位" aria-label="搜索">
 <select id="filter" aria-label="筛选"><option value="all">全部动作</option><option value="many">多轨接触</option><option value="bad">有复核提示</option><option value="clear">未触发提示</option><option value="keep">无接触对照</option></select>
 <div id="links" class="flex"><button onclick="jump(37)">侧向击掌</button><button onclick="jump(62)">交替拍腿</button><button onclick="jump(6)">双手牵拉</button></div>
 <div id="list"></div></aside>
-<section><header><h2 id="title"></h2><b id="id"></b></header>
+<section><p class="flags">本页保留上版候选供诊断。单点接近可能伴随掌心悬空、手背接触或穿插，不能据此判定修复成功。</p><header><h2 id="title"></h2><b id="id"></b></header>
 <div class="sub" id="intro"></div>
 <div class="panel player">
 <video id="v" muted playsinline preload="auto"></video>
@@ -40,7 +40,7 @@ function renderList(){
  list.replaceChildren();
  for(const r of shown){
   const b=document.createElement('button');b.id='row'+r.index;b.classList.toggle('on',row===r);
-  b.innerHTML='<span class="'+(r.warn.length?'warn':'')+'">'+(!r.count?'保留':r.warn.length?'待看':'已拟合')+'</span><b>'+r.name+'</b><small>'+r.reading+'</small>';
+  b.innerHTML='<span class="'+(r.warn.length?'warn':'')+'">'+(!r.count?'保留':r.warn.length?'待看':'待复核')+'</span><b>'+r.name+'</b><small>'+r.reading+'</small>';
   b.onclick=()=>choose(r);list.append(b)
  }
 }
@@ -56,7 +56,7 @@ function paint(){
  canvases.forEach(({canvas,output,r})=>{
  const ctx=canvas.getContext('2d'),w=canvas.width/row.frames;
  ctx.clearRect(0,0,canvas.width,50);let value='—';
- for(const [t,x,y] of r.samples){ctx.fillStyle=Math.abs(y)<=5?'#159582':y>5?'#dc8d39':'#a14c62';ctx.fillRect(t*w,6,Math.ceil(w),38);if(t===frame)value=x.toFixed(1)+' → '+y.toFixed(1)}
+ for(const [t,x,y] of r.samples){ctx.fillStyle=Math.abs(y)<=5?'#8497a4':y>5?'#dc8d39':'#a14c62';ctx.fillRect(t*w,6,Math.ceil(w),38);if(t===frame)value=x.toFixed(1)+' → '+y.toFixed(1)}
  ctx.fillStyle='#132e43';ctx.fillRect((frame+.5)*w-2,0,4,50);output.textContent=value;
  })
 }
@@ -68,7 +68,7 @@ function showDetail(n,move=true){
  [...$('spans').children].forEach((b,k)=>b.classList.toggle('on',k===n));
  let hit=data.filter(s=>Math.abs(s[2])<=5).length;
  const angle=v=>v==null?'—':v+'°';
- $('stats').innerHTML='<b>本区间贴合 '+hit+' / '+data.length+' 帧</b>　'+(r.inner?'双侧掌心 3 mm 内 '+r.inner.join(' → ')+' 帧':'')+r.detail[j].map(([part,a,b,rot,mm],k)=>'<div class="'+(k?'orange':'blue')+'">'+(k?'橙方':'蓝方')+part+'　挥入 '+angle(a)+'　收回 '+angle(b)+'　中点朝向变化 '+angle(rot)+'　最大位移 '+mm+' mm</div>').join('');
+ $('stats').innerHTML='<b>本区间单点距离达标 '+hit+' / '+data.length+' 帧</b>　'+(r.inner?'双侧掌心 3 mm 内 '+r.inner.join(' → ')+' 帧':'')+r.detail[j].map(([part,a,b,rot,mm],k)=>'<div class="'+(k?'orange':'blue')+'">'+(k?'橙方':'蓝方')+part+'　挥入 '+angle(a)+'　收回 '+angle(b)+'　中点朝向变化 '+angle(rot)+'　最大位移 '+mm+' mm</div>').join('');
  if(move)seek(t)
 }
 $('peak').onclick=()=>{const all=row.tracks.flatMap((q,i)=>q.samples.map(s=>[i,s[0],Math.abs(s[2])]));const [i,t]=all.sort((a,b)=>b[2]-a[2])[0];showDetail(segments.findIndex(z=>z.i===i&&t>=z.l&&t<z.h),false);seek(t)};
@@ -77,11 +77,11 @@ function choose(r){
  v.pause();row=r;loop=false;$('loop').classList.remove('on');slider.max=r.frames-1;
  document.querySelectorAll('#list button').forEach(b=>b.classList.toggle('on',b.id==='row'+r.index));
  $('title').textContent=r.reading;$('id').textContent=r.name;
- $('intro').innerHTML=lead[r.lead]+'　'+r.frames+' 帧　'+(r.count?r.tracks.length+' 条轨迹　贴合 '+r.near.join(' → ')+' / '+r.count+' 轨迹帧':'原样保留')+'　<span class="flags">'+r.warn.join(' · ')+'</span>';
+ $('intro').innerHTML=lead[r.lead]+'　'+r.frames+' 帧　'+(r.count?r.tracks.length+' 条轨迹　单点距离达标 '+r.near.join(' → ')+' / '+r.count+' 轨迹帧':'原样保留')+'　<span class="flags">'+r.warn.join(' · ')+'</span>';
  $('caption').textContent=r.captions.join('  /  ');
  $('notes').textContent='全身关节最大位移 '+r.shift+' mm　峰值加速度 '+r.acc.join(' → ')+' mm/帧²　原支撑脚底最大高度变化 '+r.support+' mm　最低脚底 '+r.sole_min.map(n=>n.toFixed(1)).join(' → ')+' mm';
  $('spans').replaceChildren();$('timeline').replaceChildren();$('close').hidden=!r.count;
- $('legend').innerHTML=r.count?'每行按 <b class="blue">蓝方</b> × <b class="orange">橙方</b> 排列，右侧为原始 → 修复距离（mm）。<b class="strong">绿色 ±5 mm 内</b>　<span style="color:#a66217">橙色有间隙</span>　<span style="color:#a14c62">红色疑似穿插</span>。点击时间条逐帧查看。':'未施加双人接触约束。';
+ $('legend').innerHTML=r.count?'每行按 <b class="blue">蓝方</b> × <b class="orange">橙方</b> 排列，右侧为原始 → 修复距离（mm）。<b class="strong">灰蓝色为单点 ±5 mm 内，无法证明抓握或掌面接触</b>　<span style="color:#a66217">橙色有间隙</span>　<span style="color:#a14c62">红色疑似穿插</span>。点击时间条逐帧查看。':'未施加双人接触约束。';
  segments=[];canvases=[];
  r.tracks.forEach((track,i)=>{
   const line=document.createElement('div');line.className='line';line.innerHTML='<button>'+label(track)+'</button><canvas width="1800" height="50"></canvas><output></output>';

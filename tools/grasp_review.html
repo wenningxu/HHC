@@ -1,0 +1,59 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Inter-X · 抓握复核</title>
+<style>
+*{box-sizing:border-box}body{font:15px/1.65 system-ui,sans-serif;background:#f2f5f7;color:#1d3849;margin:0;font-variant-numeric:tabular-nums}
+main{margin:auto;max-width:1510px;padding:20px}h1,h2,p{margin:0}h1{font-size:24px}h2{font-size:17px}small,.sub{color:#4e687b;font-size:13px}section{background:white;padding:16px;border:1px solid #d8e2e8;border-radius:12px;margin:12px 0;min-width:0}
+#layout{display:grid;grid-template-columns:minmax(0,1fr) 342px;gap:14px}
+#motion{padding:0;overflow:hidden}video{width:100%;display:block;cursor:pointer}
+nav,.flex,.control{display:flex;gap:7px;align-items:center;flex-wrap:wrap}nav{margin:14px 0 2px}.control{padding:12px}button,select,input{cursor:pointer;color:inherit;font:inherit;border:1px solid #ccd8de;border-radius:7px;padding:5px 11px;background:white}
+button:hover,.on,#play{background:#086e66;color:white;border-color:#086e66}input[type=range]{flex:1;accent-color:#08786e;min-width:80px;padding:0}
+.note{color:#944717;background:#fff5e8;padding:9px 12px;border-radius:6px;margin-top:9px;font-size:14px}.tile{border-top:1px solid #d9e3e9;padding:11px 0 2px;margin-top:10px}.tile button{font-size:13px;padding:2px 9px;float:right}
+table{border-collapse:collapse;width:100%;font-size:14px;margin-top:6px;white-space:nowrap}td,th{padding:6px;text-align:right;border-bottom:1px solid #ebf0f4}th{font-weight:550;color:#456170}td:first-child,th:first-child{text-align:left}td:last-child{color:#086e66;font-weight:600}
+a{color:#006d66}#audit{overflow:auto;max-height:440px}#audit th{position:sticky;top:0;background:white}#audit td{font-size:13px}#audit td:last-child{color:#7b3d1d}.muted{padding:0 12px 12px;font-size:14px;color:#526c7e}
+@media(max-width:1100px){#layout{display:block}main{padding:10px}section{padding:10px}button{padding:4px 8px}video{max-height:75vh}}
+</style>
+<main><h1>抓握复核 · 原动作 / 上版 / 本次试修</h1>
+<p class="sub">同一原体型、地面与时间轴。主画面下方两排近景分别对应右侧两只手，试修仅用于判断接触与动作意图。</p>
+<nav id="tabs"></nav><div id="layout">
+<section id="motion"><video id="v" playsinline muted></video>
+<div class="control"><button id="play">播放</button><button onclick="seek(0)">从头</button><button onclick="seek(t-1)">−1</button><button onclick="seek(t+1)">+1</button><input id="slider" type="range" min="0" aria-label="逐帧浏览"><output id="frame"></output><select id="speed" aria-label="播放速度"><option>0.25×</option><option selected>0.5×</option><option>1×</option></select><button onclick="v.requestFullscreen()">全屏</button></div>
+<div class="muted" id="live"></div></section>
+<section><h2 id="name"></h2><div id="review" class="note"></div><div id="metrics"></div><div id="acc" class="sub"></div></section></div>
+<section><h2>上版误判排查</h2><p>上版标记为距离达标的 6,042 个手侧样本中，5,250 个样本的掌心到目标表面仍超过 5 mm。这里按接触对、帧和手分别计数。接触双方都是手时，一帧计两个样本。</p>
+<p class="sub">表中只统计上版推断区间。掌心间隙为掌内侧核心顶点到目标皮肤最近距离的区间中位数。手背列指原达标样本中检测到手背接近、掌心无支撑且没有一根手指达到指腹支撑条件的数量。接触者和被接触者分开显示。被握方的手背本来就可能受力。</p>
+<div class="flex"><input id="query" placeholder="搜索动作编号或判读" aria-label="搜索"><select id="filter"><option value="grip">握手、牵拉、抓握等</option><option value="hand">全部手侧</option><option value="all">全部接触侧</option></select><a href="audit.csv">逐轨迹 CSV</a> <a href="summary.json">复核数据</a></div>
+<div id="audit"></div></section>
+<section class="sub"><b>如何读数</b>　右侧表格在本次重估的相同区间上重测三版，展示中位数。掌面覆盖按掌内侧核心网格面积加权，要求距目标皮肤不超过 5 mm 且表面相向。掌侧手指区每指至少两顶点满足条件才计入指数量。包绕角用掌心和不同手指所触表面的法向夹角估计。几何接近不能证明真实受力。下方原区间表对非手部使用分区覆盖和间隙。区间显示从 0 开始的首末帧。</section></main>
+<script>
+const data=/*DATA*/;
+const $=s=>document.getElementById(s),v=$('v'),s=$('slider');
+const cases=[
+['G022','双手拉双臂','原动作更支持橙方抓住两侧前臂。上版把指缘和手背的局部接近计为拉住。重点看两只手能否同时包住。'],
+['G018','双手拉单臂','文字对坐站与拉起的描述冲突。原片两人站立，双手落在右前臂靠近肘部。试修有轻微躯干前倾，进入段加速度上升，左腕角度较大。'],
+['G024','坐姿握手','上版蓝方右手大多悬空。试修恢复两手闭合。原片仍有上肢抖动，需核对握手的上下节奏。'],
+['G046','起身后握手','前面有手势，最后一段才试作握手。接触较短，进入时加速度上升。'],
+['G042','牵手转圈','两手相对运动支持延长时段。试修的握姿有改变，峰值加速度上升。请看转身与松手是否自然。'],
+['G013','掰腕 · 问题样例','接触成立仍不够。蓝方肘部在约束区间内偏离起始位置约 21 cm，支点不稳，不能认定掰腕修复成功。']];
+let r,t;
+const part={L:'左手',R:'右手',a:'左臂',b:'右臂',s:'左肩',t:'右肩',u:'左腿',v:'右腿',f:'左脚',g:'右脚',H:'头部',C:'胸部',B:'背部',W:'腰部',D:'臀部',S:'腹部',N:'颈部'};
+const side=(p,i)=>(i?'橙':'蓝')+part[p[i]]+' → '+part[p[1-i]];
+function seek(k){v.pause();t=Math.max(0,Math.min(r.frames-1,k));if(v.readyState)v.currentTime=(t+.1)/30;paint()}
+function paint(){s.value=t;$('frame').textContent=t+' / '+(r.frames-1);$('live').innerHTML=r.events.map((e,i)=>{let a=e.samples[t-e.start];return (i?'下排':'上排')+' · '+side(e.pair,e.actor)+'　'+(a?'当前掌面覆盖 '+a.map(q=>q.coverage.toFixed(1)+'%').join(' / ')+'　支撑手指 '+a.map(q=>q.fingers).join(' / '):'区间外')}).join('<br>')}
+function select(k){
+ v.pause();const c=cases[k];r=data.pilots.find(a=>a.name.startsWith(c[0]));location.hash=r.name;
+ [...$('tabs').children].forEach((e,i)=>e.classList.toggle('on',k===i));
+ $('name').textContent=r.name;$('review').textContent=c[2];
+ $('metrics').innerHTML=r.events.map((e,i)=>{const stat=(label,key)=>'<tr><td>'+label+'</td>'+e.median[key].map(n=>'<td>'+n.toFixed(1)+'</td>').join('')+'</tr>';return '<div class="tile"><button onclick="seek('+e.start+')">'+e.start+'–'+(e.end-1)+' 帧</button><b>'+side(e.pair,e.actor)+'</b><table><tr><th>区间中位数</th><th>原片</th><th>上版</th><th>试修</th></tr>'+stat('掌心间隙 mm','palm_mm')+stat('掌面覆盖 %','coverage')+stat('支撑手指数','fingers')+stat('包绕角 °','arc')+'</table><small>保持段最大穿插 '+r.check[i].peak_hold[1]+' mm</small></div>'}).join('');
+ $('acc').textContent='上肢峰值加速度 '+r.acc.join(' / ')+' mm/帧²';
+ s.max=r.frames-1;t=Math.floor((r.events[0].start+r.events[0].end)/2);paint();
+ v.onloadedmetadata=()=>{v.playbackRate=parseFloat($('speed').value);seek(t)};v.src='media/'+r.name+'.mp4'
+}
+function table(){const q=$('query').value.toLowerCase(),key=$('filter').value;
+ $('audit').innerHTML='<table><thead><tr><th>原片</th><th>受检侧 → 目标</th><th>原达标 / 总帧</th><th>仍隔开 &gt;5 mm</th><th>手背</th><th>原片间隙 mm</th><th>上版间隙 mm</th><th>上版覆盖 %</th></tr></thead><tbody>'+data.audit.filter(a=>(key==='all'||a[key])&&(a.name+a.reading).toLowerCase().includes(q)).map(a=>'<tr><td title="'+a.reading+'">'+a.name+'</td><td>'+side(a.pair,a.actor-1)+'</td><td>'+a.scalar_near+' / '+a.frames+'</td><td>'+a.gap_over5+'</td><td>'+(a.hand?a.dorsal_without_support:'—')+'</td><td>'+a.gap_before+'</td><td>'+a.gap_after+'</td><td>'+a.coverage_after+'</td></tr>').join('')+'</tbody></table>'}
+$('filter').onchange=$('query').oninput=table;table();
+cases.forEach((a,i)=>{let b=document.createElement('button');b.textContent=a[1];b.onclick=()=>select(i);$('tabs').append(b)});
+s.oninput=()=>seek(+s.value);v.onclick=$('play').onclick=()=>v.paused?v.play():v.pause();
+v.onpause=()=>$('play').textContent='播放';v.onplay=()=>$('play').textContent='暂停';$('speed').onchange=()=>v.playbackRate=parseFloat($('speed').value);
+function tick(){if(!v.paused){t=Math.min(r.frames-1,Math.floor(30*v.currentTime));paint()}requestAnimationFrame(tick)}
+select(Math.max(0,cases.findIndex(c=>location.hash.slice(1).startsWith(c[0]))));tick();
+</script></html>
