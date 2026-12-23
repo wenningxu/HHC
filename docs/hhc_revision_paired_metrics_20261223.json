@@ -1002,6 +1002,66 @@
       "optimizer_count": 309,
       "state_tensors": 896,
       "scheduler_step": 40000
+    },
+    "external_generated": {
+      "original": {
+        "arm": "original",
+        "step": 50000,
+        "scores_sha256": "70398a2bc23ebe4250f32521302c428ccaff2e4510799f816ba64391da503f97",
+        "generation_sha256": "c4802fd3b9fc78e77c337da13a66e09919d49f0ac29307820647ffe19f4e9265",
+        "meta": {
+          "clips": 128,
+          "external_pairs": 16,
+          "prompts_sha256": "acba91f33f14d58181614dbaace31dfad410fd097b9731c8a81004a7cd3b50d9",
+          "relation_sha256": "66b2852039654d56c08edc6411ecee53ba99e67d418882dcdb5091132db8d30f",
+          "relations": 159,
+          "seed": 20261223,
+          "selection_sha256": "fa5e6aa3bb0176887e4f215ed24830a071c5ea9f070ad1f71e7afa5a2a562b9e",
+          "source_sha256": "7ec7fae8004bb91425c68503dd50574b6fb3bd8a824d27417d940e43adbe8d67",
+          "vq_sha256": "fdf5afaa5d3513f933254fafc831f6046f7c38b5e649db08fb6be7e0ce1006bb",
+          "external_sha256": "41863465118d5e191744d969dd566428907a2f464a075b5a33b323781cff935c",
+          "model_sha256": "79789aa1f32931e1ebc01866d91a0cb8321567f5dff3fec2a1b8937e08523a54"
+        },
+        "summary": {
+          "mesh_only": {
+            "held_10mm": 0.31770833333333337,
+            "held_20mm": 0.35286458333333337,
+            "held_50mm": 0.48697916666666663,
+            "held_mm": 193.57788322717235,
+            "min_mm": 182.1153984094637,
+            "near_frame_rate": 0.06900729985037798
+          },
+          "native": {
+            "held_10mm": 0.3098958333333333,
+            "held_20mm": 0.3671875,
+            "held_50mm": 0.44921875,
+            "held_mm": 193.79718227537694,
+            "min_mm": 182.78923829222686,
+            "near_frame_rate": 0.0753486519768639
+          },
+          "redecoded": {
+            "held_10mm": 0.28385416666666663,
+            "held_20mm": 0.30729166666666663,
+            "held_50mm": 0.421875,
+            "held_mm": 208.17383304344816,
+            "min_mm": 197.79973450495373,
+            "near_frame_rate": 0.06045987517159003
+          }
+        },
+        "redecoded_minus_mesh_only": {
+          "held_20mm_change": -0.045572916666666664,
+          "clips": {
+            "increased": 10,
+            "decreased": 16,
+            "unchanged": 102
+          },
+          "external_pairs": {
+            "increased": 5,
+            "decreased": 7,
+            "unchanged": 4
+          }
+        }
+      }
     }
   }
 }
