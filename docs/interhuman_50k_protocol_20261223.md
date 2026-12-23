@@ -67,3 +67,5 @@ Edmond 环境的旧 `nvidia-smi` 包装器强制选择 GPU 1，额外指定 GPU 
 [执行脚本](../tools/run_interhuman_50k_comparison.py)共调用 160 次生成、40 次联合评分与一次完整汇总。第 1 轮依次完成主评测和多样性评测。此后每组四个方法生成完毕，CPU 联合评分可与下一组生成并行。每次至多有一个评分和一个生成进程，只有生成子进程能看到 GPU 0。评分失败会阻止后续评分和汇总。每次都保留日志并核对输入和产物哈希。已有完整收据可核对后跳过，已有尝试却无收据则停止检查，禁止盲目重放。20 轮共生成 324,480 段双人动作，仅动作数组不压缩时约 190 GiB，使用 LZF 压缩。
 
 实验目录位于 Edmond 运行仓库的 `output/revision_20261223`。在该仓库的命名空间内运行。检查使用 `CUDA_VISIBLE_DEVICES=''` 和 `PYTHONPATH=/opt/hhc-vq-deps:.`。公开基线另用 `/opt/hhc-baseline-deps:/workspace/HHC/output/revision_20261223/public_cpu/python:.`。执行 `tools/select_interhuman_50k.py preflight` 只查已存在的输入。两组验证完成后运行一次 `freeze`，再用 `verify` 复核。正式目录为 `formal_235k_50k/rep_XX/{main,mm}`，生成器依次接收方法、模式和轮次，评分器接收模式和轮次。不得以旧收据或部分导出代替本次真实选点。
+
+09:23 UTC 已部署单次服务 `hhc-interhuman-50k-formal-20261223`，进程 3770607，启动计数 49963624，自动重启关闭。直接读回内核进程描述符，指向 matched 纯文本验证进程 3633722，启动计数 47848211。核对 `formal_wait_started.json` 的 29 项文件指纹和 201 项调用计划，启动时尚无选点文件和正式输出。服务使用提交 `8d2a191`，本次评分额外核对 HHC 的 batch 4 与 bfloat16 记录。
