@@ -182,7 +182,7 @@
 
 [共同长度评估](../tools/interhuman_common_length_val.py)对同一条请求的真值和所有预测取前 `4 × floor(L / 4)` 帧，与 InterMask 的原生输出一致。分别有 97、121、114、148 条去掉 0、1、2、3 帧。InterGen 和 TIMotion 使用已核验的发布版生成缓存，TIMotion 为 Transformer + LPA 版本。InterCLIP 使用原始 262 维输入，在 CPU 上逐条编码，检索批次 96，多样性种子 20261006。生成方法继续接收原始请求长度，截短只发生在评分阶段。原生长度结果与共同长度结果分列。
 
-### 三套公开基线与历史组 50k
+### 三套公开基线与两组 HHC 50k
 
 **长度处理会改变这次验证的 FID 排名。** 原生长度下 TIMotion 的 FID 最低，统一后 InterMask 最低。InterMask 的预测本来就是向下取整的长度，统一时只有参考动作变短，因此 FID 下降 0.2471 不能归因于模型变化。以下各行使用相同的参考动作、文本和评估代码，三套公开模型使用已有的生成缓存，完整数值见[指标记录](hhc_revision_paired_metrics_20261223.json)。
 
@@ -192,12 +192,13 @@
 | InterGen | 8.7622 | 8.8611 | 3.7987 | 0.4417 | 0.5875 | 0.6771 | 7.9199 |
 | TIMotion Transformer + LPA | 8.7218 | 8.7460 | 3.7828 | 0.4521 | 0.6313 | 0.7250 | 8.0664 |
 | HHC 历史组 50k，全零体型 | 12.0385 | 12.0738 | 3.8372 | 0.3583 | 0.5188 | 0.5875 | 7.9777 |
+| HHC matched 组 50k，全零体型 | 14.2508 | 14.5316 | 3.8412 | 0.3500 | 0.5083 | 0.5813 | 7.9792 |
 
-**历史组在两种长度下的 FID 和共同长度的三项检索率均落后三套公开基线。** 共同长度下，FID 比 InterMask 高 3.3894，R@1 比 TIMotion 低 9.38 个百分点。原生与共同长度的 FID 只相差 0.0353，裁剪无法消除这次差距。历史组训练内同一步的原生 FID 为 8.4882，评估时提供参考体型，采样精度和运行环境也不同。不能把与 12.0385 的差值都归因于体型。matched 已完成 50k，正在生成同一批全零体型验证动作。
+**两组在两种长度下的 FID 和共同长度的三项检索率均落后三套公开基线。** 共同长度下，历史组的 FID 比 InterMask 高 3.3894，R@1 比 TIMotion 低 9.38 个百分点。原生与共同长度的 FID 只相差 0.0353，裁剪无法消除这次差距。历史组训练内同一步的原生 FID 为 8.4882，评估时提供参考体型，采样精度和运行环境也不同。不能把与 12.0385 的差值都归因于体型。16:54 UTC，matched 组完成同一批验证。以共同长度的未舍入 FID 比较，历史组低 2.45782，按事先固定的规则入选。原生长度下历史组低 2.21234。
 
-共同长度的参考 Diversity 为 7.7384。上述结果覆盖一次冻结验证，不包含正式测试或 MModality。[独立复算](../tools/check_interhuman_paired_fid.py)沿用 InterMask 的六倍嵌入缩放，采用双精度中心化嵌入和样本间交叉矩阵的奇异值之和计算四种方法的八个 FID，最大绝对差为 4.43×10⁻⁶。
+共同长度的参考 Diversity 为 7.7384。上述结果覆盖一次冻结验证，不包含正式测试或 MModality。[独立复算](../tools/check_interhuman_paired_fid.py)沿用 InterMask 的六倍嵌入缩放，采用双精度中心化嵌入和样本间交叉矩阵的奇异值之和计算五种方法的十个 FID，最大绝对差小于 4.46×10⁻⁶。
 
-每次剔除同一个检索批次的 96 条请求，保留 384 条，重复五次。原生长度下 TIMotion 和 InterGen 各两次排第一，InterMask 一次。共同长度下 InterMask 三次排第一，TIMotion 两次。历史组在两种长度的五个子集上都排最后。五个子集相互重叠，只用于检查排名对样本的敏感性。子集 FID 与 480 条的 FID 不直接比较。
+每次剔除同一个检索批次的 96 条请求，保留 384 条，重复五次。原生长度下 TIMotion 和 InterGen 各两次排第一，InterMask 一次。共同长度下 InterMask 三次排第一，TIMotion 两次。在两种长度的五个子集上，历史组均排第四，matched 组均排第五。五个子集相互重叠，只用于检查排名对样本的敏感性。子集 FID 与 480 条的 FID 不直接比较。
 
 ### 参考动作的数值一致性
 
@@ -235,12 +236,12 @@
 ### 运行与复核
 
 - InterHuman 的工作目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`，下列相对路径以此为准。历史 50k 生成服务 `hhc-cpu-zero-shape-val-historical-20261223`，主 PID 3625323，运行日志为 `output/revision_20261223/zero_historical_50k.log`。06:36 完成 480/480，生成耗时 11,950 秒。其后的旧评分器在 06:38 退出。
-- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。13:42 UTC，后者已加载 50k 的 latest 状态，纯文本验证子进程 3851755，启动计数 51519812。CPU 结果位于 `output/revision_20261223/common_val`，06:39 历史组独立配对评分正常结束，已验收 hhc_historical.json，待产生 hhc_matched.json。不得使用 .partial.h5。
+- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。13:42 UTC，后者已加载 50k 的 latest 状态，纯文本验证子进程 3851755，启动计数 51519812。CPU 结果位于 `output/revision_20261223/common_val`，06:39 历史组独立配对评分正常结束，16:54 matched 组评分正常结束，两份完整验证已核对。不得使用 .partial.h5。
 - Inter-X 以 `/mnt/8T-HDD/wenning/HHC` 为工作目录，输入和诊断输出在 `output/revision_20261223` 下。external 目录保存身份和拟合审核，shape_panel 目录保存冻结请求与部位关系，shape_reference.json 保存原体型对照。未上传权重、逐人参数、逐条描述或动作。
 
 ### 正式比较准备
 
-按[原加载器](../tools/export_hhc_text_only_formal_cloud.py)逐份读取已有请求，20 轮主评测每轮 1,056 条，共覆盖 1,098 个不同编号。20 轮 MModality 每轮 100 条，每条请求 30 次生成，覆盖 942 个不同编号。两份清单的相互绑定、每个文件的字节数、哈希、请求内容、长度和轮内唯一性均通过。未生成测试动作。
+按[原加载器](../tools/export_hhc_text_only_formal_cloud.py)逐份读取已有请求，20 轮主评测每轮 1,056 条，共覆盖 1,098 个不同编号。20 轮 MModality 每轮 100 条，每条请求 30 次生成，覆盖 942 个不同编号。两份清单的相互绑定、每个文件的字节数、哈希、请求内容、长度和轮内唯一性均通过。选点后已进入首轮生成。
 
 [公开模型导出器](../tools/export_interhuman_native_baselines_formal_cloud.py)的当前版本在 Edmond 逐个执行 `--inspect-only`。InterGen 和 TIMotion 权重无缺失项。InterMask 按官方流程另载 CLIP，主检查点只缺 148 个 CLIP 项。三者均无多余项。CPU 收据及摘要位于运行目录 `output/revision_20261223/public_cpu`。运行时使用 `/opt/hhc-baseline-deps`，并为 Matplotlib 从 New_MMM 单独引入 pyparsing 和 six。模型与评分器源码不变。三个收据均为 `real_generation=false`。
 
