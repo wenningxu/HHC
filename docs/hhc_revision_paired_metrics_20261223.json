@@ -1,0 +1,430 @@
+{
+  "interhuman": {
+    "validation": {
+      "request_sha256": "751efc9ced91e2a6ad4eec4a7b9316946761fe13f86d09af7d5c04a9226b7f93",
+      "samples": 480,
+      "split": "val",
+      "is_formal_test": false,
+      "protocol": "native and common floor(L/4)*4 prefixes, archived GT, raw 262D, CPU per example, batches of 96",
+      "removed_frames_histogram": {
+        "3": 148,
+        "0": 97,
+        "1": 121,
+        "2": 114
+      },
+      "cache_sha256": {
+        "intermask": "c692cb96df2798710d696f0c95dfd34772633cca347bfc229806030645ba6290",
+        "intergen": "83d1b58d36241a3be5022d901f590134134c3ce80c14975e8a99ec4b0b1e6ff1",
+        "timotion": "3b64e923ea6b73f2d31495bf7c0eae732733b280ccfd261c693961c549c6436b"
+      },
+      "scorer_sha256": "ac0ba2d38d9d64ac5b68c489f99af04d843eea13035a58013a8692b9dedf269b",
+      "reference_drift": {
+        "live_gt_max_abs": 3.725290298461914e-06,
+        "live_gt_different": 160,
+        "live_gt_above_2e_minus_6": 4,
+        "intermask_embedding_max_abs": 4.76837158203125e-07,
+        "text_embedding_max_abs": 3.5762786865234375e-07,
+        "native_GT_embedding_max_abs": 4.76837158203125e-07
+      },
+      "common_metrics": {
+        "intermask": {
+          "samples": 480,
+          "fid": 8.684312141691748,
+          "matching": 3.7953837076822916,
+          "top1": 0.44375,
+          "top2": 0.6125,
+          "top3": 0.6854166666666667,
+          "diversity": 8.12765884399414,
+          "diversity_gt": 7.738368511199951
+        },
+        "intergen": {
+          "samples": 480,
+          "fid": 8.861142837526415,
+          "matching": 3.798689333597819,
+          "top1": 0.44166666666666665,
+          "top2": 0.5875,
+          "top3": 0.6770833333333334,
+          "diversity": 7.919881343841553,
+          "diversity_gt": 7.738368511199951
+        },
+        "timotion": {
+          "samples": 480,
+          "fid": 8.746018752544757,
+          "matching": 3.7827645619710286,
+          "top1": 0.45208333333333334,
+          "top2": 0.63125,
+          "top3": 0.725,
+          "diversity": 8.066427230834961,
+          "diversity_gt": 7.738368511199951
+        }
+      },
+      "native_metrics": {
+        "intermask": {
+          "samples": 480,
+          "fid": 8.931383779469485,
+          "matching": 3.7953837076822916,
+          "top1": 0.44375,
+          "top2": 0.6125,
+          "top3": 0.6854166666666667,
+          "diversity": 8.12765884399414,
+          "diversity_gt": 7.741262435913086
+        },
+        "intergen": {
+          "samples": 480,
+          "fid": 8.762188794104958,
+          "matching": 3.79490540822347,
+          "top1": 0.425,
+          "top2": 0.5916666666666667,
+          "top3": 0.6729166666666667,
+          "diversity": 7.934211254119873,
+          "diversity_gt": 7.741262435913086
+        },
+        "timotion": {
+          "samples": 480,
+          "fid": 8.721812785658813,
+          "matching": 3.7801007588704425,
+          "top1": 0.46041666666666664,
+          "top2": 0.6395833333333333,
+          "top3": 0.7229166666666667,
+          "diversity": 8.080552101135254,
+          "diversity_gt": 7.741262435913086
+        }
+      },
+      "embeddings_sha256": "f1adbb3ddf05b35d09ebe18637b1f59380a1aa584e0123bbc8a638e36be0f122"
+    },
+    "independent_svd": {
+      "embedded_sha": "f1adbb3ddf05b35d09ebe18637b1f59380a1aa584e0123bbc8a638e36be0f122",
+      "max_abs_difference": 4.430684494849402e-06,
+      "diagnostic": {
+        "intermask": {
+          "native": 8.93138766897642,
+          "shorter_GT": 8.68431500667871,
+          "shorter_prediction": 8.93138766897642,
+          "both": 8.68431500667871
+        },
+        "intergen": {
+          "native": 8.762193224789453,
+          "shorter_GT": 8.862107558153582,
+          "shorter_prediction": 9.259235131215831,
+          "both": 8.8611456168566
+        },
+        "timotion": {
+          "native": 8.721814890113185,
+          "shorter_GT": 8.944903019369516,
+          "shorter_prediction": 9.00734623998082,
+          "both": 8.746021502209636
+        }
+      }
+    },
+    "subset_check": {
+      "embeddings_sha256": {
+        "baselines": "f1adbb3ddf05b35d09ebe18637b1f59380a1aa584e0123bbc8a638e36be0f122"
+      },
+      "max_abs_difference": 4.430684404255203e-06,
+      "samples_per_subset": 384,
+      "omitted_batch_size": 96,
+      "leave_one_batch_out": {
+        "native": [
+          {
+            "intergen": 9.899638834640147,
+            "intermask": 10.372999643210461,
+            "timotion": 9.591146689242423
+          },
+          {
+            "intergen": 10.479468807409287,
+            "intermask": 10.146982918749451,
+            "timotion": 10.678485971627929
+          },
+          {
+            "intergen": 10.054351381631655,
+            "intermask": 10.466892891886621,
+            "timotion": 9.883222635539525
+          },
+          {
+            "intergen": 9.640993768034257,
+            "intermask": 10.053620633779435,
+            "timotion": 9.884367925510025
+          },
+          {
+            "intergen": 10.079990850092706,
+            "intermask": 10.326767123527016,
+            "timotion": 10.134155837560726
+          }
+        ],
+        "common": [
+          {
+            "intergen": 9.997239736278894,
+            "intermask": 10.066132191715091,
+            "timotion": 9.628970464631038
+          },
+          {
+            "intergen": 10.581678510027134,
+            "intermask": 9.950716695455409,
+            "timotion": 10.675320337485008
+          },
+          {
+            "intergen": 10.236847693671622,
+            "intermask": 10.207369459015345,
+            "timotion": 9.956960750864472
+          },
+          {
+            "intergen": 9.796259881935605,
+            "intermask": 9.790347236052046,
+            "timotion": 9.907970475438292
+          },
+          {
+            "intergen": 10.075023656700624,
+            "intermask": 10.034524292153383,
+            "timotion": 10.135535859809444
+          }
+        ]
+      }
+    },
+    "formal_preparation": {
+      "requests": {
+        "main": {
+          "file_count": 20,
+          "requests_per_file": 1056,
+          "unique_ids": 1098,
+          "replication_set_sha256": "3846b247ce917276b60db366eec9a4787ec859e53000b9b827e22524f2c36250",
+          "manifest_sha256": "e3ea6c0dd3ecce3cbf9f92af02019cdf07dafc7b82232a86582d871fa30913b2"
+        },
+        "mm": {
+          "file_count": 20,
+          "requests_per_file": 100,
+          "unique_ids": 942,
+          "replication_set_sha256": "34bd6f71b4423a9e13b43b694656ba6ab052ca448447b3afee9773cc837eddbb",
+          "manifest_sha256": "6d5dec660c2a3164f429570ee08e6fa2270827943ed5cedb897eeae69f24be9e"
+        }
+      },
+      "cpu_load_only": {
+        "intermask": {
+          "model": "InterMask public InterHuman",
+          "source_commit": null,
+          "checkpoint_sha256": "392ca8c9e42c2c23aeb97ba7b810e8fa4bdcc5f4839a5a909be2f56bf1698665",
+          "checkpoint_bytes": 651546446,
+          "sampler": {
+            "steps": 20,
+            "cfg": 2,
+            "temperature": 1,
+            "topk_filter_thres": 0.9,
+            "gsample": false,
+            "batch_size": 1
+          },
+          "native_length_policy": "floor(L/4)*4",
+          "parameters": 177333376,
+          "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+          "dataset_sha256": "33299ae07ea248c30ee6df5e5d4820fbcf2bbb5140c21e7b73627e5ea8d13dec",
+          "gt_motion_or_shape_used": false,
+          "receipt_sha256": "af760427adf8fe0b830f0a04ed71d34fde052243f44db683e53bc9ac89d289a3",
+          "missing_clip_keys": 148,
+          "source_files": 27,
+          "real_generation": false
+        },
+        "intergen": {
+          "model": "InterGen public",
+          "source_commit": "b1750df4a859443b8a69329f759ce3a7503ae179",
+          "checkpoint_sha256": "bab341123c27af9d8c3ee7ebc43c2d341bfd0f4103425d06f8af6c717a086f8d",
+          "checkpoint_bytes": 2701617525,
+          "sampler": {
+            "strategy": "ddim50",
+            "steps": 50,
+            "cfg": 3.5,
+            "batch_size": 1
+          },
+          "native_length_policy": "L",
+          "parameters": 305442310,
+          "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+          "dataset_sha256": "33299ae07ea248c30ee6df5e5d4820fbcf2bbb5140c21e7b73627e5ea8d13dec",
+          "gt_motion_or_shape_used": false,
+          "receipt_sha256": "a0a474ff43418081dc5ac16ece9539cd8b0f10c9ee17a0d61e242e36fc586e02",
+          "missing_clip_keys": 0,
+          "source_files": 23,
+          "real_generation": false
+        },
+        "timotion": {
+          "model": "TIMotion public Transformer+LPA",
+          "source_commit": "172580fd7f2551a7cc10fde1f15ff73315742e65",
+          "checkpoint_sha256": "f364605f7e67cc272dc31810f384ff0dedb564331442257bf776f8d7285ffcee",
+          "checkpoint_bytes": 1430359445,
+          "sampler": {
+            "strategy": "ddim50",
+            "steps": 50,
+            "cfg": 3.5,
+            "batch_size": 1
+          },
+          "native_length_policy": "L",
+          "parameters": 200363014,
+          "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+          "dataset_sha256": "33299ae07ea248c30ee6df5e5d4820fbcf2bbb5140c21e7b73627e5ea8d13dec",
+          "gt_motion_or_shape_used": false,
+          "receipt_sha256": "888bd514fe0055a1e33afa074ea8a3fb0b605035c69efc8323893937fc7bc29f",
+          "missing_clip_keys": 0,
+          "source_files": 23,
+          "real_generation": false
+        }
+      }
+    }
+  },
+  "interx": {
+    "panel": {
+      "clips": 128,
+      "external_pairs": 16,
+      "prompts_sha256": "acba91f33f14d58181614dbaace31dfad410fd097b9731c8a81004a7cd3b50d9",
+      "relation_sha256": "66b2852039654d56c08edc6411ecee53ba99e67d418882dcdb5091132db8d30f",
+      "relations": 159,
+      "seed": 20261223,
+      "selection_sha256": "fa5e6aa3bb0176887e4f215ed24830a071c5ea9f070ad1f71e7afa5a2a562b9e",
+      "source_sha256": "7ec7fae8004bb91425c68503dd50574b6fb3bd8a824d27417d940e43adbe8d67",
+      "vq_sha256": "fdf5afaa5d3513f933254fafc831f6046f7c38b5e649db08fb6be7e0ce1006bb"
+    },
+    "external": {
+      "archive_sha256": "41863465118d5e191744d969dd566428907a2f464a075b5a33b323781cff935c",
+      "fit_rmse_mm_min_median_max": [
+        4.987540502733456,
+        5.168407405615454,
+        5.396344378170376
+      ],
+      "max_fk_error_mm": 0.0,
+      "max_released_joint_error_mm": 0.0005654593114741147,
+      "nearest_train_l2_min_median_max": [
+        1.0393369081459993,
+        1.4706100129778554,
+        2.3627997762023405
+      ],
+      "overlapping_shapes": 0,
+      "pairs": 16,
+      "same_template_training_shapes": 80,
+      "seed": 20261223,
+      "selection_sha256": "fa5e6aa3bb0176887e4f215ed24830a071c5ea9f070ad1f71e7afa5a2a562b9e",
+      "source": "InterHuman train",
+      "template": "female",
+      "within_panel_min_l2": 0.14573876661240567
+    },
+    "reference_and_reconstruction": {
+      "raw": {
+        "held_10mm": 0.4466145833333333,
+        "held_20mm": 0.4661458333333333,
+        "held_50mm": 0.5911458333333333,
+        "held_mm": 154.11848338546267,
+        "min_mm": 150.58080151541193,
+        "near_frame_rate": 0.17276723681924022
+      },
+      "mesh_only": {
+        "held_10mm": 0.3645833333333333,
+        "held_20mm": 0.4388020833333333,
+        "held_50mm": 0.5182291666666667,
+        "held_mm": 156.31559513080015,
+        "min_mm": 146.85376986040953,
+        "near_frame_rate": 0.1199116568994151
+      },
+      "native": {
+        "held_10mm": 0.3919270833333333,
+        "held_20mm": 0.4505208333333333,
+        "held_50mm": 0.5494791666666667,
+        "held_mm": 155.6076182194687,
+        "min_mm": 146.5400246564665,
+        "near_frame_rate": 0.11055295127187359
+      },
+      "redecoded": {
+        "held_10mm": 0.37109375,
+        "held_20mm": 0.41796875,
+        "held_50mm": 0.4921875,
+        "held_mm": 169.79877082865062,
+        "min_mm": 160.45936856587903,
+        "near_frame_rate": 0.08358082919806659
+      }
+    },
+    "paired_clip_deltas": {
+      "mesh_only_minus_native/held_mm": {
+        "mean": 0.7079769113314425,
+        "positive": 63,
+        "negative": 65,
+        "tied": 0
+      },
+      "mesh_only_minus_native/held_20mm": {
+        "mean": -0.01171875,
+        "positive": 4,
+        "negative": 6,
+        "tied": 118
+      },
+      "mesh_only_minus_native/near_frame_rate": {
+        "mean": 0.009358705627541491,
+        "positive": 33,
+        "negative": 27,
+        "tied": 68
+      },
+      "redecoded_minus_native/held_mm": {
+        "mean": 14.191152609181897,
+        "positive": 78,
+        "negative": 50,
+        "tied": 0
+      },
+      "redecoded_minus_native/held_20mm": {
+        "mean": -0.03255208333333333,
+        "positive": 10,
+        "negative": 15,
+        "tied": 103
+      },
+      "redecoded_minus_native/near_frame_rate": {
+        "mean": -0.02697212207380702,
+        "positive": 31,
+        "negative": 41,
+        "tied": 56
+      },
+      "redecoded_minus_mesh_only/held_20mm": {
+        "mean": -0.020833333333333332,
+        "positive": 13,
+        "negative": 16,
+        "tied": 99,
+        "positive_pairs": 6,
+        "negative_pairs": 8,
+        "tied_pairs": 2
+      },
+      "redecoded_minus_mesh_only/held_mm": {
+        "mean": 13.483175697850454,
+        "positive": 79,
+        "negative": 49,
+        "tied": 0,
+        "positive_pairs": 9,
+        "negative_pairs": 7,
+        "tied_pairs": 0
+      },
+      "redecoded_minus_mesh_only/near_frame_rate": {
+        "mean": -0.03633082770134851,
+        "positive": 25,
+        "negative": 47,
+        "tied": 56,
+        "positive_pairs": 5,
+        "negative_pairs": 11,
+        "tied_pairs": 0
+      }
+    },
+    "training_validation": {
+      "arm": "original",
+      "seed": 114514,
+      "step": 10000,
+      "split": "val",
+      "formal_test": false,
+      "evaluator": "hhi/Comp_v6_KLD01",
+      "shape": "native VQ, no MGT shape",
+      "samples": 544,
+      "batch_size": 32,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.2053,
+      "fid": 0.62913,
+      "best_fid": 0.62913,
+      "best_step": 10000,
+      "diversity": 8.9437,
+      "diversity_gt": 8.9607,
+      "matching": 3.8331573009490967,
+      "retrieval": [
+        0.43198529,
+        0.59007353,
+        0.68014706
+      ],
+      "checkpoint_sha256": "ed76c9b9996966bec17bcc7014f8102a8443c0655ade8eefd31b67c2e736ffbb"
+    }
+  }
+}
