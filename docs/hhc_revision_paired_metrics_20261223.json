@@ -746,6 +746,68 @@
       "optimizer_count": 309,
       "state_tensors": 896,
       "scheduler_step": 40000
+    },
+    "training_validation_050000": {
+      "arm": "original",
+      "step": 50000,
+      "epoch": 373,
+      "fid": 0.40753,
+      "best_step": 50000,
+      "best_fid": 0.40753,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.2161,
+      "matching": 3.6899032592773438,
+      "diversity": 8.991,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.4375,
+        0.62132353,
+        0.72242647
+      ],
+      "checkpoint_sha256": "79789aa1f32931e1ebc01866d91a0cb8321567f5dff3fec2a1b8937e08523a54",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 50000
+    },
+    "original_random_training_check": {
+      "original_manifest_sha256": "ad380978c5031d85db45abbd27de43755a3f1e36791f06b66fe261683a00e791",
+      "random_manifest_sha256": "78fb1de761ae9a125e761214d597b2b7b63d8300f994013effd1f1794ba390fe",
+      "original_exit_code": 0,
+      "differing_arguments": [
+        "all_motion_file",
+        "all_split_file",
+        "augmentation_manifest",
+        "augmentation_mode",
+        "cache_root",
+        "codebook_dir",
+        "contact_map_path",
+        "exp_name",
+        "out_dir",
+        "stats_dir",
+        "token_cache_contract",
+        "train_asset_root",
+        "train_motion_file",
+        "train_split_file",
+        "wandb_run_id"
+      ],
+      "differing_input_digest_keys": [
+        "augmentation_manifest",
+        "contact_guidance_map",
+        "materialized_all_motion",
+        "materialized_train_motion",
+        "token_cache_manifest",
+        "train_split"
+      ],
+      "equal_normalization_sha256": {
+        "Interx_Mean.npy": "a54dcfd012e07742077050e3a7ee1b4a2918ba2825466ab698d0cf6f9e438446",
+        "Interx_Std.npy": "23a2cf52a19cbaab16334821f2a3183e915c671f59fac702b68a1256742bc376",
+        "Interx_Mean_root.npy": "94a0421c4fdb416884fb74e075d46ce0357bd4301d8002f42ab7564f25648ed3",
+        "Interx_Std_root.npy": "e708d969a2708250bba8005aa6af16f43859773ab752d2999247267d268d8bc9"
+      },
+      "common_hashes_equal": 25,
+      "augmentation_examples": 4148
     }
   }
 }
