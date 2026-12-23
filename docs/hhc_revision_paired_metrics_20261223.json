@@ -425,6 +425,38 @@
         0.68014706
       ],
       "checkpoint_sha256": "ed76c9b9996966bec17bcc7014f8102a8443c0655ade8eefd31b67c2e736ffbb"
+    },
+    "training_validation_020000": {
+      "arm": "original",
+      "seed": 114514,
+      "split": "val",
+      "formal_test": false,
+      "evaluator": "hhi/Comp_v6_KLD01",
+      "shape": "native VQ, no MGT shape",
+      "samples": 544,
+      "batch_size": 32,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "step": 20000,
+      "epoch": 149,
+      "fid": 0.6068,
+      "best_fid": 0.6068,
+      "best_step": 20000,
+      "matching": 3.7686705589294434,
+      "diversity": 8.9826,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.40625,
+        0.60845588,
+        0.71323529
+      ],
+      "mm": 0.2164,
+      "checkpoint_sha256": "31b065c99cdea712ceedffae078c3bf1f781748c6577fae47db7fff51651047e",
+      "pre_post_state_differences": 0,
+      "candidate_post_differences": 0,
+      "state_tensors": 896,
+      "optimizer_states_unchanged": 309,
+      "scheduler_step": 20000
     }
   }
 }

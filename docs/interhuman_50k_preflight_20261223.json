@@ -181,5 +181,55 @@
       "multimodality": 1.1612664461135864,
       "source_sha256": "928b08a564aec4f2a0ac7be19eaa21ced08ce516f13c963632ea1c2386a34c7a"
     }
+  ],
+  "matched_training_validation_reference_shape": [
+    {
+      "split": "training_validation_reference_shape",
+      "matched": {
+        "time": "2026-12-23T04:56:17+0000",
+        "event": "validation",
+        "step": 10000,
+        "best_fid": 10.936064513893513,
+        "best_step": 10000,
+        "samples": 480,
+        "fid": 10.936064513893513,
+        "matching": 3.839359092712402,
+        "top1": 0.34791666666666665,
+        "top2": 0.49166666666666664,
+        "top3": 0.5895833333333333,
+        "diversity": 7.728676795959473,
+        "diversity_gt": 7.8418049812316895,
+        "multimodality": 1.7281070947647095
+      },
+      "historical": {
+        "samples": 480,
+        "fid": 13.171917697774347,
+        "matching": 3.856523068745931,
+        "top1": 0.33125,
+        "top2": 0.4375,
+        "top3": 0.525,
+        "diversity": 7.604524612426758,
+        "diversity_gt": 7.841805934906006,
+        "multimodality": 0.7809610366821289
+      },
+      "matched_minus_historical": {
+        "fid": -2.2358531838808346,
+        "matching": -0.017163976033528705,
+        "top1": 0.016666666666666663,
+        "top2": 0.05416666666666664,
+        "top3": 0.06458333333333333,
+        "diversity": 0.12415218353271484,
+        "diversity_gt": -9.5367431640625e-07,
+        "multimodality": 0.9471460580825806
+      },
+      "candidate_sha256": "3f1bdd87ca15613634bd3fc70ce1a65a2baa8f2375e7a30b7cba14e82fb80eb9",
+      "validation_sha256": "f819578473c208f3a049facad6544333f2e318d6afe072480ab45b11a9860281",
+      "optimizer_states": 341,
+      "optimizer_steps": [
+        10000
+      ],
+      "scheduler_step": 10000,
+      "model_tensors": 344
+    }
   ]
 }
