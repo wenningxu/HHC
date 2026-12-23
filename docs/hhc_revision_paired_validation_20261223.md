@@ -103,30 +103,33 @@
 
 [共同长度评估](../tools/interhuman_common_length_val.py)对同一条请求的真值和所有预测取前 `4 × floor(L / 4)` 帧，与 InterMask 的原生输出一致。分别有 97、121、114、148 条去掉 0、1、2、3 帧。InterGen 和 TIMotion 使用已核验的发布版生成缓存，TIMotion 为 Transformer + LPA 版本。InterCLIP 使用原始 262 维输入，在 CPU 上逐条编码，检索批次 96，多样性种子 20261006。生成方法继续接收原始请求长度，截短只发生在评分阶段。原生长度结果与共同长度结果分列。
 
-### 三套公开基线
+### 三套公开基线与历史组 50k
 
-**长度处理会改变这次验证的 FID 排名。** 原生长度下 TIMotion 的 FID 最低，统一后 InterMask 最低。InterMask 的预测本来就是向下取整的长度，统一时只有参考动作变短，因此 FID 下降 0.2471 不能归因于模型变化。以下各行均由同一版本的评估代码和三份已有生成缓存计算，完整数值见[指标记录](hhc_revision_paired_metrics_20261223.json)。
+**长度处理会改变这次验证的 FID 排名。** 原生长度下 TIMotion 的 FID 最低，统一后 InterMask 最低。InterMask 的预测本来就是向下取整的长度，统一时只有参考动作变短，因此 FID 下降 0.2471 不能归因于模型变化。以下各行使用相同的参考动作、文本和评估代码，三套公开模型使用已有的生成缓存，完整数值见[指标记录](hhc_revision_paired_metrics_20261223.json)。
 
-| 公开模型 | 原生 FID ↓ | 共同 FID ↓ | 共同 Matching ↓ | 共同 R@1 ↑ | 共同 R@2 ↑ | 共同 R@3 ↑ | 共同 Diversity |
+| 模型 | 原生 FID ↓ | 共同 FID ↓ | 共同 Matching ↓ | 共同 R@1 ↑ | 共同 R@2 ↑ | 共同 R@3 ↑ | 共同 Diversity |
 |---|---:|---:|---:|---:|---:|---:|---:|
 | InterMask | 8.9314 | 8.6843 | 3.7954 | 0.4438 | 0.6125 | 0.6854 | 8.1277 |
 | InterGen | 8.7622 | 8.8611 | 3.7987 | 0.4417 | 0.5875 | 0.6771 | 7.9199 |
 | TIMotion Transformer + LPA | 8.7218 | 8.7460 | 3.7828 | 0.4521 | 0.6313 | 0.7250 | 8.0664 |
+| HHC 历史组 50k，全零体型 | 12.0385 | 12.0738 | 3.8372 | 0.3583 | 0.5188 | 0.5875 | 7.9777 |
 
-共同长度的参考 Diversity 为 7.7384。上述结果覆盖一次冻结验证，不包含正式测试或 MModality。[独立复算](../tools/check_interhuman_paired_fid.py)沿用 InterMask 的六倍嵌入缩放，采用双精度中心化嵌入和样本间交叉矩阵的奇异值之和计算六个 FID，最大绝对差为 4.43×10⁻⁶。
+**历史组在两种长度下的 FID 和共同长度的三项检索率均落后三套公开基线。** 共同长度下，FID 比 InterMask 高 3.3894，R@1 比 TIMotion 低 9.38 个百分点。原生与共同长度的 FID 只相差 0.0353，裁剪无法消除这次差距。历史组训练内同一步的原生 FID 为 8.4882，评估时提供参考体型，采样精度和运行环境也不同。不能把与 12.0385 的差值都归因于体型。matched 尚未到 50k，暂不选点。
 
-每次剔除同一个检索批次的 96 条请求，保留 384 条，重复五次。原生长度下 TIMotion 和 InterGen 各两次排第一，InterMask 一次。共同长度下 InterMask 三次排第一，TIMotion 两次。五个子集相互重叠，只用于检查排名对样本的敏感性。子集 FID 与 480 条的 FID 不直接比较。
+共同长度的参考 Diversity 为 7.7384。上述结果覆盖一次冻结验证，不包含正式测试或 MModality。[独立复算](../tools/check_interhuman_paired_fid.py)沿用 InterMask 的六倍嵌入缩放，采用双精度中心化嵌入和样本间交叉矩阵的奇异值之和计算四种方法的八个 FID，最大绝对差为 4.43×10⁻⁶。
+
+每次剔除同一个检索批次的 96 条请求，保留 384 条，重复五次。原生长度下 TIMotion 和 InterGen 各两次排第一，InterMask 一次。共同长度下 InterMask 三次排第一，TIMotion 两次。历史组在两种长度的五个子集上都排最后。五个子集相互重叠，只用于检查排名对样本的敏感性。子集 FID 与 480 条的 FID 不直接比较。
 
 ### 参考动作的数值一致性
 
 首次复算在第 312 条发现新加载的参考动作超出原有 2×10⁻⁶ 容差。检查全部 480 条，三份基线缓存中的参考动作逐值一致，复用同一请求内容和顺序；现环境重新加载有 160 条出现非零差异，4 条超过原容差，最大为 3.73×10⁻⁶。对相同缓存重新编码，InterMask 运动、文本和参考嵌入与旧文件的最大绝对差分别为 4.77、3.58、4.77×10⁻⁷。没有证据定位到具体库或硬件。
 
-为使比较共享完全相同的输入，固定三份逐值一致的历史参考动作，检查文件哈希和逐条请求，使用当前 CPU 环境重新编码全部参考、文本及各基线。新 HHC 将沿用该轮缓存的参考和文本嵌入。保留原有精确一致性检查。历史模型导出进程仍会在 H5 完整发布后尝试旧环境的逐位比较，预计会拒绝，不能据此判定生成失败。独立配对评分只消费完整 H5，全部 480 条身份、长度和元数据重新核验。
+为使比较共享完全相同的输入，固定三份逐值一致的历史参考动作，检查文件哈希和逐条请求，使用当前 CPU 环境重新编码全部参考、文本及各基线。历史组 H5 发布后，旧评分器因与旧环境存档的参考嵌入不逐位相等而退出 1，未使用其分数。独立配对评分只消费完整 H5，重新核验全部 480 条身份、长度和元数据。两种长度的参考动作嵌入和文本嵌入与本次公开基线的缓存逐值相等。
 
 ### 运行与复核
 
-- InterHuman 的工作目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`，下列相对路径以此为准。历史 50k 生成服务 `hhc-cpu-zero-shape-val-historical-20261223`，主 PID 3625323，运行日志为 `output/revision_20261223/zero_historical_50k.log`。03:29 已写 24/480，尚无 HHC 的新 FID。
-- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。后者读取 50k 的 latest 状态。CPU 结果位于 `output/revision_20261223/common_val`，待产生 hhc_historical.json 和 hhc_matched.json。不得使用 .partial.h5。
+- InterHuman 的工作目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`，下列相对路径以此为准。历史 50k 生成服务 `hhc-cpu-zero-shape-val-historical-20261223`，主 PID 3625323，运行日志为 `output/revision_20261223/zero_historical_50k.log`。06:36 完成 480/480，生成耗时 11,950 秒。其后的旧评分器在 06:38 退出。
+- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。后者读取 50k 的 latest 状态。CPU 结果位于 `output/revision_20261223/common_val`，06:39 历史组独立配对评分正常结束，已验收 hhc_historical.json，待产生 hhc_matched.json。不得使用 .partial.h5。
 - Inter-X 以 `/mnt/8T-HDD/wenning/HHC` 为工作目录，输入和诊断输出在 `output/revision_20261223` 下。external 目录保存身份和拟合审核，shape_panel 目录保存冻结请求与部位关系，shape_reference.json 保存原体型对照。未上传权重、逐人参数、逐条描述或动作。
 
 ### 正式比较准备
@@ -141,5 +144,5 @@
 
 ```bash
 d=output/revision_20261223/common_val
-CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 /home/wenning/miniconda3/envs/New_MMM/bin/python tools/check_interhuman_paired_fid.py "$d" --out "$d/recheck.json"
+CUDA_VISIBLE_DEVICES='' OPENBLAS_NUM_THREADS=1 /home/wenning/miniconda3/envs/New_MMM/bin/python tools/check_interhuman_paired_fid.py "$d" --hhc hhc_historical --out "$d/recheck.json"
 ```
