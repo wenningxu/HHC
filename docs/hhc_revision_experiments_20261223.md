@@ -40,7 +40,7 @@
 
 Edmond 运行目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`。02:28 启动用户服务 `hhc-mgt-floor16-matched-20261223`，主 PID 3609006，Python 3609011，birth 47476963。02:30 GPU 1 被另一项目占用，余量 4,961 MiB 低于历史峰值 5.71 GiB，CLIP 初始化期间首步前暂停。服务 `hhc-mgt-continue-matched-20261223` 的 3610077 持有原 PID 的 pidfd，在竞争进程退出且显存充足后继续同一进程。首个进程在 02:46 继续，02:52 初始化 Adam 状态时，另一进程 3612430 已占 18.51 GiB。首次更新因显存不足失败，退出码 1，step 0，未产生检查点。原 199k、旧 A4000 和旧 InterGen 队列均未重放。训练目录 `output/hhc_mgt_floor16_vq235k_matched_50k_20261223`，控制目录 `output/revision_20261223`，含 matched.log、continue.log、mgt_probe.json 和 usage{170000,300000}.json。
 
-02:54 在空闲 GPU 0 用同一训练配置重新开始。服务 `hhc-mgt-floor16-matched-gpu0-20261223`，主 PID 3613526，Python 3613532，birth 47632708，运行目录下的新输出为 `output/hhc_mgt_floor16_vq235k_matched_50k_gpu0_20261223`。新旧训练 manifest 的 contract 逐字段一致。日志见 `output/revision_20261223/matched_gpu0.log`。03:00:58 已实际更新 2 步，loss 为 9.6829、9.6071，梯度范数 4.7434、2.3287，显存峰值 5.69 GiB。下一次生成验证在 10k。
+02:54 在空闲 GPU 0 用同一训练配置重新开始。服务 `hhc-mgt-floor16-matched-gpu0-20261223`，主 PID 3613526，Python 3613532，birth 47632708，运行目录下的新输出为 `output/hhc_mgt_floor16_vq235k_matched_50k_gpu0_20261223`。新旧训练 manifest 的 contract 逐字段一致。日志见 `output/revision_20261223/matched_gpu0.log`。03:00:58 已实际更新 2 步，loss 为 9.6829、9.6071，梯度范数 4.7434、2.3287，显存峰值 5.69 GiB。13:42 UTC 正常完成 50k，同一步训练内 FID 为 10.60723，最佳为 40k / 9.95234。详见[五次同一步比较](interhuman_50k_protocol_20261223.md#matched-组的同一步比较)。
 
 ## Inter-X 三组增强训练
 
@@ -58,7 +58,7 @@ Edmond 运行目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC
 
 [训练入口](../tools/run_interx_ssp62_ablation.sh)复用 no-MGT-shape 配置和 175k VQ，VQ 解码器保留体型。三个全新训练从同一 seed 114514 开始，batch 64，保持 300k 的优化器日程，统一在 50k 验证后停止，比较相同更新数。训练沿用项目在线 W&B 记录，未使用旧测试分数选点。生成质量与未见体型泛化分开验证，后者需要未参与训练或调参的体型。
 
-03:01 在确认 GPU 1 空闲后，启动[三组单次队列](../tools/queue_interx_ssp62_ablation.py)。InterHuman 单独使用 GPU 0，两项实验没有数据依赖。Edmond 服务 `hhc-interx-ssp62-gpu1-20261223`，Restart=no，PID 3614351。原始组 Python 3614357，birth 47675525，实际设备 UUID 为 GPU-18c32806-9a72-2f47-9298-3487ed0102d5。已读到第 12 批，训练 loss 9.23，[W&B](https://wandb.ai/edmond_gla/NewInter/runs/wahvzmxg) 已连接。随机、修复两组等待。执行顺序固定，每组退出码为零且存在 50k 验证检查点后才进入下一组。首个验证在 10k。
+03:01 在确认 GPU 1 空闲后，启动[三组单次队列](../tools/queue_interx_ssp62_ablation.py)。InterHuman 单独使用 GPU 0，两项实验没有数据依赖。Edmond 服务 `hhc-interx-ssp62-gpu1-20261223`，Restart=no，PID 3614351。原始组 Python 3614357，birth 47675525，实际设备 UUID 为 GPU-18c32806-9a72-2f47-9298-3487ed0102d5。已读到第 12 批，训练 loss 9.23，[W&B](https://wandb.ai/edmond_gla/NewInter/runs/wahvzmxg) 已连接。原始组和随机组随后正常完成 50k，修复组 13:05 启动。详见[配对结果](hhc_revision_paired_validation_20261223.md#随机换体型组)。执行顺序固定，每组退出码为零且存在 50k 验证检查点后才进入下一组。每 10k 验证一次。
 
 队列与日志在本项目 `output/revision_20261223`，检查 queue.json、train_original.log、train_random.log 和 train_repaired.log。缓存验收见 paired_control.json 和 training_pairs.json。模型输出为 `output/t2i_trans/*_ssp62_*_train_seed114514_20261223`。原等待器 3610504 随前序显存错误退出 1，后继等待器 3613583 在启动独立队列前核实无训练、无子进程后主动停止。原状态分别归档到 queue_first_predecessor_failed 和 queue_before_parallel。两者均未启动训练，不要重新执行旧等待命令。
 

@@ -176,7 +176,7 @@
 | TIMotion Transformer + LPA | 8.7218 | 8.7460 | 3.7828 | 0.4521 | 0.6313 | 0.7250 | 8.0664 |
 | HHC 历史组 50k，全零体型 | 12.0385 | 12.0738 | 3.8372 | 0.3583 | 0.5188 | 0.5875 | 7.9777 |
 
-**历史组在两种长度下的 FID 和共同长度的三项检索率均落后三套公开基线。** 共同长度下，FID 比 InterMask 高 3.3894，R@1 比 TIMotion 低 9.38 个百分点。原生与共同长度的 FID 只相差 0.0353，裁剪无法消除这次差距。历史组训练内同一步的原生 FID 为 8.4882，评估时提供参考体型，采样精度和运行环境也不同。不能把与 12.0385 的差值都归因于体型。matched 尚未到 50k，暂不选点。
+**历史组在两种长度下的 FID 和共同长度的三项检索率均落后三套公开基线。** 共同长度下，FID 比 InterMask 高 3.3894，R@1 比 TIMotion 低 9.38 个百分点。原生与共同长度的 FID 只相差 0.0353，裁剪无法消除这次差距。历史组训练内同一步的原生 FID 为 8.4882，评估时提供参考体型，采样精度和运行环境也不同。不能把与 12.0385 的差值都归因于体型。matched 已完成 50k，正在生成同一批全零体型验证动作。
 
 共同长度的参考 Diversity 为 7.7384。上述结果覆盖一次冻结验证，不包含正式测试或 MModality。[独立复算](../tools/check_interhuman_paired_fid.py)沿用 InterMask 的六倍嵌入缩放，采用双精度中心化嵌入和样本间交叉矩阵的奇异值之和计算四种方法的八个 FID，最大绝对差为 4.43×10⁻⁶。
 
@@ -218,7 +218,7 @@
 ### 运行与复核
 
 - InterHuman 的工作目录为 `/mnt/8T-HDD/wenning/hhc_migration_20261020/workspace/HHC`，下列相对路径以此为准。历史 50k 生成服务 `hhc-cpu-zero-shape-val-historical-20261223`，主 PID 3625323，运行日志为 `output/revision_20261223/zero_historical_50k.log`。06:36 完成 480/480，生成耗时 11,950 秒。其后的旧评分器在 06:38 退出。
-- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。后者读取 50k 的 latest 状态。CPU 结果位于 `output/revision_20261223/common_val`，06:39 历史组独立配对评分正常结束，已验收 hhc_historical.json，待产生 hhc_matched.json。不得使用 .partial.h5。
+- 两个[单次等待器](../tools/queue_interhuman_zero_validation.py)为 `hhc-paired-zero-val-historical-20261223` 和 `hhc-paired-zero-val-matched-20261223`，分别由 3633717 和 3633722 等待历史导出和新 50k 训练完成。13:42 UTC，后者已加载 50k 的 latest 状态，纯文本验证子进程 3851755，启动计数 51519812。CPU 结果位于 `output/revision_20261223/common_val`，06:39 历史组独立配对评分正常结束，已验收 hhc_historical.json，待产生 hhc_matched.json。不得使用 .partial.h5。
 - Inter-X 以 `/mnt/8T-HDD/wenning/HHC` 为工作目录，输入和诊断输出在 `output/revision_20261223` 下。external 目录保存身份和拟合审核，shape_panel 目录保存冻结请求与部位关系，shape_reference.json 保存原体型对照。未上传权重、逐人参数、逐条描述或动作。
 
 ### 正式比较准备

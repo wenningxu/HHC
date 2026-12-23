@@ -602,6 +602,55 @@
         ],
         "scheduler_step": 40000,
         "model_tensors": 344
+      },
+      {
+        "split": "training_validation_reference_shape",
+        "matched": {
+          "time": "2026-12-23T13:42:15+0000",
+          "event": "validation",
+          "step": 50000,
+          "best_fid": 9.952338639258869,
+          "best_step": 40000,
+          "samples": 480,
+          "fid": 10.607227116886122,
+          "matching": 3.829582150777181,
+          "top1": 0.375,
+          "top2": 0.5083333333333333,
+          "top3": 0.5833333333333334,
+          "diversity": 7.694759845733643,
+          "diversity_gt": 7.8418049812316895,
+          "multimodality": 1.8969990015029907
+        },
+        "historical": {
+          "samples": 480,
+          "fid": 8.488160514381775,
+          "matching": 3.8119670867919924,
+          "top1": 0.3958333333333333,
+          "top2": 0.5583333333333333,
+          "top3": 0.66875,
+          "diversity": 7.811416149139404,
+          "diversity_gt": 7.841805934906006,
+          "multimodality": 1.1612664461135864
+        },
+        "matched_minus_historical": {
+          "fid": 2.119066602504347,
+          "matching": 0.017615063985188417,
+          "top1": -0.020833333333333315,
+          "top2": -0.050000000000000044,
+          "top3": -0.08541666666666659,
+          "diversity": -0.11665630340576172,
+          "diversity_gt": -9.5367431640625e-07,
+          "multimodality": 0.7357325553894043
+        },
+        "best_sha256": "3bd18f0c27a55b71e8186b8fdbf61c145c57aa13c298e6a49130464c2cbe77c2",
+        "latest_sha256": "7d83ab99d7ca7c37ff89187fd09c97fd1aec714dc538acad2e9584c7cc7da4e7",
+        "validation_sha256": "f29e92889eed4f7b615ff0c3adce5faeb5f66b23ff62548bca324f95c2a7d6f9",
+        "optimizer_states": 341,
+        "optimizer_steps": [
+          50000
+        ],
+        "scheduler_step": 50000,
+        "model_tensors": 344
       }
     ],
     "shape_probes": {
