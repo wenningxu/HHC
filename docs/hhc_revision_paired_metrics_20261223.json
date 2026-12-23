@@ -978,6 +978,30 @@
       "optimizer_count": 309,
       "state_tensors": 896,
       "scheduler_step": 30000
+    },
+    "training_random_040000": {
+      "arm": "random",
+      "step": 40000,
+      "epoch": 205,
+      "fid": 1.1943,
+      "best_step": 20000,
+      "best_fid": 0.78653,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.1826,
+      "matching": 4.410687446594238,
+      "diversity": 8.7992,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.33639706,
+        0.51470588,
+        0.61213235
+      ],
+      "checkpoint_sha256": "d5d1460958e215a8f0731d99b5c1b945723e6e564535502983e03ee200b6689f",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 40000
     }
   }
 }
