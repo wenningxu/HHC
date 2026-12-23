@@ -1361,6 +1361,30 @@
       },
       "common_hashes_equal": 26,
       "equal_dataset_aggregates": 4
+    },
+    "training_repaired_010000": {
+      "arm": "repaired",
+      "step": 10000,
+      "epoch": 51,
+      "fid": 1.68852,
+      "best_step": 10000,
+      "best_fid": 1.68852,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.3205,
+      "matching": 4.384150505065918,
+      "diversity": 8.8477,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.34558824,
+        0.50919118,
+        0.60477941
+      ],
+      "checkpoint_sha256": "25d939d8a59962b2f8d61be9eebb2ee79f2c0a3f061ed973a0047eeb4bc3be58",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 10000
     }
   }
 }
