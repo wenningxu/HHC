@@ -101,7 +101,7 @@
 
 [公开模型导出器](../tools/export_interhuman_native_baselines_formal_cloud.py)的当前版本在 Edmond 逐个执行 `--inspect-only`。InterGen 和 TIMotion 权重无缺失项。InterMask 按官方流程另载 CLIP，主检查点只缺 148 个 CLIP 项。三者均无多余项。CPU 收据及摘要位于运行目录 `output/revision_20261223/public_cpu`。运行时使用 `/opt/hhc-baseline-deps`，并为 Matplotlib 从 New_MMM 单独引入 pyparsing 和 six。模型与评分器源码不变。三个收据均为 `real_generation=false`。
 
-当前 235k VQ 和两个 50k MGT 的对照与十月的 170k VQ、五候选 40k 选择协议不同，不能沿用后者的选点收据。十二月训练脚本自带的正式评估使用参考体型，也不满足纯文本控制。先比较两组固定 50k 的 480 条纯文本结果，同时报告原生与共同长度。正式测试前需另行记录与该对照一致的选点依据、长度策略及模型哈希。旧队列与其门槛保持不变。
+当前 235k VQ 和两个 50k MGT 的对照与十月的 170k VQ、五候选 40k 选择协议不同，不能沿用后者的选点收据。十二月训练脚本自带的正式评估使用参考体型，也不满足纯文本控制。先比较两组固定 50k 的 480 条纯文本结果，同时报告原生与共同长度。本轮的[选点与测试方案](interhuman_50k_protocol_20261223.md)已在两组纯文本验证结果产生前固定。旧队列与其门槛保持不变。
 
 已有缓存可在运行目录执行以下复核。新文件名需尚未使用。
 
