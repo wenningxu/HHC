@@ -1051,7 +1051,151 @@
       "selector_sha256": "ac1edebff2716b7d80ba1e37c2871ecbfd9404950e736fbdd836d86f431047a8",
       "formal_results_used_for_selection": false
     },
-    "selection_sha256": "520508e6fdb07f8903d31859ad628ab2e028e366cb78f97252742f19dec1cd69"
+    "selection_sha256": "520508e6fdb07f8903d31859ad628ab2e028e366cb78f97252742f19dec1cd69",
+    "formal_rep_00": {
+      "main": {
+        "report": {
+          "status": "complete",
+          "split": "test",
+          "mode": "main",
+          "replication": 0,
+          "winner": "historical",
+          "selection_sha256": "520508e6fdb07f8903d31859ad628ab2e028e366cb78f97252742f19dec1cd69",
+          "request_sha256": "44dc586e489c62d096e63a3219c09e1126bfd61e5df357ae18a3ae9827f0b2e5",
+          "generation_sha256": {
+            "hhc": "d6bdcd8d39dea52f9ba58e412330cc0901df02aeef370d7b761fe31646446a11",
+            "intergen": "bb129aa141abb925df778ad9fbb1da477d2a67a9e8786fb9471d5c580b0400dc",
+            "intermask": "d1af85213bb948a732d10fb7a0a9217d08fe1146c9ed6196e6c0ebbf94d0c74e",
+            "timotion": "03236b21583a1b658496f852226ce7288a4cdba16fb958165908ce1fe4e94571"
+          },
+          "scorer_sha256": "d51a5647cda21f4003dcb73dc439ce5609a44a2b58d0641bae142e9b9ddc3911",
+          "exporter_sha256": "7876e9f86e677bf699588cd817926342b4eca21e9b60a28ed226c4e270590885",
+          "embeddings_sha256": "7a0b949e7442e2851cba62bd3d712a70b5386f5aa10cda54a6fad7deaff88cce",
+          "evaluator": {
+            "contract": "released_intermask_interclip_interhuman",
+            "input_contract": "normalized_262D_per_person_denormalized_once_before_interclip",
+            "wrapper": {
+              "path": "/workspace/HHC/models/interhuman_evaluator_wrapper.py",
+              "sha256": "d7225a834bd481cf7ff9b96d5942f256749daea43b3633acdd39da4bea9b3033"
+            },
+            "normalization_mean": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/data/stats/global_mean.npy",
+              "sha256": "2f97b88889c773551cd597c32e88bfa070c2fb1721a992a80bfb7cf4c22e03b6"
+            },
+            "normalization_std": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/data/stats/global_std.npy",
+              "sha256": "dd5988b979e9803786ab497f5945316c2d52b97c90b593d0427220fd49b03e4b"
+            },
+            "evaluator_source": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/models/evaluator/evaluator_models.py",
+              "sha256": "5bd9b1f6964d9ec5fe4d31f64f924dbe17b315008d996bc92080991ff7a10b34"
+            },
+            "metrics_source": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/utils/metrics.py",
+              "sha256": "9b6461032246313cbbf99c50d358812bd88b8b4333c858105039028a4a7b20d2"
+            },
+            "config": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/checkpoints/eval_model/eval_model.yaml",
+              "sha256": "df6643ccdc84d0b27ce220603d62f302191d7138030378a834f7b538db2bb61f"
+            },
+            "checkpoint": {
+              "path": "/mnt/8T-HDD/wenning/InterMask/checkpoints/eval_model/interclip.ckpt",
+              "bytes": 1513626777,
+              "sha256": "4e14b8ee5c2d965778fe003fb37d98ed8e5c7e0940668515fc7dcfa2831c17f8"
+            }
+          },
+          "scores": {
+            "common": {
+              "hhc": {
+                "samples": 1056,
+                "fid": 9.461077400820471,
+                "matching": 3.8398487495653555,
+                "top1": 0.32954545454545453,
+                "top2": 0.4981060606060606,
+                "top3": 0.5691287878787878,
+                "diversity": 7.898999214172363,
+                "diversity_gt": 7.651715278625488
+              },
+              "intergen": {
+                "samples": 1056,
+                "fid": 6.4642233304147965,
+                "matching": 3.8020549542976148,
+                "top1": 0.4327651515151515,
+                "top2": 0.5909090909090909,
+                "top3": 0.6799242424242424,
+                "diversity": 7.766221523284912,
+                "diversity_gt": 7.651715278625488
+              },
+              "intermask": {
+                "samples": 1056,
+                "fid": 5.160012822623173,
+                "matching": 3.794243032282049,
+                "top1": 0.4412878787878788,
+                "top2": 0.5984848484848485,
+                "top3": 0.6789772727272727,
+                "diversity": 7.95125150680542,
+                "diversity_gt": 7.651715278625488
+              },
+              "timotion": {
+                "samples": 1056,
+                "fid": 5.506367834753064,
+                "matching": 3.782619591915246,
+                "top1": 0.4810606060606061,
+                "top2": 0.6505681818181818,
+                "top3": 0.7244318181818182,
+                "diversity": 7.961409568786621,
+                "diversity_gt": 7.651715278625488
+              }
+            },
+            "native": {
+              "hhc": {
+                "samples": 1056,
+                "fid": 9.472306677291215,
+                "matching": 3.8365558855461352,
+                "top1": 0.3333333333333333,
+                "top2": 0.4971590909090909,
+                "top3": 0.5785984848484849,
+                "diversity": 7.912171840667725,
+                "diversity_gt": 7.655048847198486
+              },
+              "intergen": {
+                "samples": 1056,
+                "fid": 6.448968693620969,
+                "matching": 3.7993701588023794,
+                "top1": 0.4308712121212121,
+                "top2": 0.6003787878787878,
+                "top3": 0.6903409090909091,
+                "diversity": 7.772926330566406,
+                "diversity_gt": 7.655048847198486
+              },
+              "intermask": {
+                "samples": 1056,
+                "fid": 5.297739749408919,
+                "matching": 3.794243032282049,
+                "top1": 0.4412878787878788,
+                "top2": 0.5984848484848485,
+                "top3": 0.6789772727272727,
+                "diversity": 7.95125150680542,
+                "diversity_gt": 7.655048847198486
+              },
+              "timotion": {
+                "samples": 1056,
+                "fid": 5.546721229775272,
+                "matching": 3.7807384837757456,
+                "top1": 0.48390151515151514,
+                "top2": 0.6515151515151515,
+                "top3": 0.7272727272727273,
+                "diversity": 7.971388339996338,
+                "diversity_gt": 7.655048847198486
+              }
+            }
+          }
+        },
+        "sha256": "dc791740217b6eda3887fa834fbdf41cdf5070bedd3363c5bdb0b825bd708d67",
+        "max_svd_difference": 3.629298363172495e-06,
+        "independent_top_k_counts_equal": true
+      }
+    }
   },
   "interx": {
     "panel": {
