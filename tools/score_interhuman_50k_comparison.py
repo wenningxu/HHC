@@ -43,6 +43,7 @@ def open_inputs(stack, selected, rep, mode):
             meta = json.loads(outer['metadata'])
             expected = dict(method='hhc_native_smpl_mgt', winner=selected['winner'], shape_policy='zero',
                             gt_shape_used=False, mgt_step=50000, vq_step=235000, sampling=SAMPLING,
+                            batch_size=4, sampler_precision='bf16',
                             mgt_checkpoint_sha256=selected['mgt_checkpoint']['sha256'],
                             vq_checkpoint_sha256=selected['vq_checkpoint']['sha256'])
             require(all(meta[k] == v for k, v in expected.items()), 'Changed HHC export')

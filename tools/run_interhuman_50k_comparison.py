@@ -1,5 +1,6 @@
-"""Dispatch the frozen December test from Edmond's CPU namespace, one child at a time."""
+"""Dispatch the frozen December test with one GPU exporter and one CPU scorer."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -28,6 +29,8 @@ SOURCES = (
     'models/mgt_interhuman_smpl.py', 'models/mgt_interhuman_smpl_cfg.py', 'models/vqvae_interhuman_smpl_raw.py',
     'dataset/interhuman_fair_requests.py', 'dataset/interhuman_generated_h5.py',
     'dataset/interhuman_native_baseline_h5.py', 'dataset/interhuman_hhc_adapter.py',
+    'tools/check_interhuman_paired_fid.py', 'tools/queue_interhuman_zero_validation.py',
+    'tools/reconstruct_interhuman_raw_body.py', 'tools/export_official_intermask_interhuman_vq_reconstruction.py',
 )
 
 
@@ -90,6 +93,21 @@ def execute(args, outputs, pins):
     print('Verified', first, hashes, flush=True)
 
 
+def dispatch(pins):
+    # Prove both end-to-end paths in replication 0 before overlapping work.
+    # Only score sealed four-method groups. Never queue a second CPU score.
+    pending = None
+    with ThreadPoolExecutor(max_workers=1) as cpu:
+        for args, outputs in tasks():
+            if pending is not None and (args[0] != EXPORT or pending.done()):
+                pending.result()
+                pending = None
+            if args[0] == SCORE and args[-1] != '0':
+                pending = cpu.submit(execute, args, outputs, pins)
+            else:
+                execute(args, outputs, pins)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('mode', choices=['preflight', 'run'])
@@ -104,8 +122,7 @@ def main():
     pins = signatures()
     selection = validate_selection()
     print('Verified selection', selection['winner'], flush=True)
-    for args, outputs in tasks():
-        execute(args, outputs, pins)
+    dispatch(pins)
 
 
 if __name__ == '__main__':
