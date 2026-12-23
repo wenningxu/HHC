@@ -231,5 +231,77 @@
       "scheduler_step": 10000,
       "model_tensors": 344
     }
-  ]
+  ],
+  "public_cpu_val_generation": {
+    "intermask": {
+      "method": "intermask",
+      "request_sha256": "751efc9ced91e2a6ad4eec4a7b9316946761fe13f86d09af7d5c04a9226b7f93",
+      "split": "val",
+      "device": "cpu",
+      "prompt_count": 1,
+      "repeat_indices": [
+        0,
+        1,
+        0
+      ],
+      "requested": 14,
+      "native": 12,
+      "same_seed_equal": true,
+      "different_seed_equal": false,
+      "model_sha256": "392ca8c9e42c2c23aeb97ba7b810e8fa4bdcc5f4839a5a909be2f56bf1698665",
+      "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+      "real_validation_generation": true,
+      "formal_generation": false
+    },
+    "intergen": {
+      "method": "intergen",
+      "request_sha256": "751efc9ced91e2a6ad4eec4a7b9316946761fe13f86d09af7d5c04a9226b7f93",
+      "split": "val",
+      "device": "cpu",
+      "prompt_count": 1,
+      "repeat_indices": [
+        0,
+        1,
+        0
+      ],
+      "requested": 14,
+      "native": 14,
+      "same_seed_equal": true,
+      "different_seed_equal": false,
+      "model_sha256": "bab341123c27af9d8c3ee7ebc43c2d341bfd0f4103425d06f8af6c717a086f8d",
+      "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+      "real_validation_generation": true,
+      "formal_generation": false
+    },
+    "timotion": {
+      "method": "timotion",
+      "request_sha256": "751efc9ced91e2a6ad4eec4a7b9316946761fe13f86d09af7d5c04a9226b7f93",
+      "split": "val",
+      "device": "cpu",
+      "prompt_count": 1,
+      "repeat_indices": [
+        0,
+        1,
+        0
+      ],
+      "requested": 14,
+      "native": 14,
+      "same_seed_equal": true,
+      "different_seed_equal": false,
+      "model_sha256": "f364605f7e67cc272dc31810f384ff0dedb564331442257bf776f8d7285ffcee",
+      "exporter_sha256": "11185b64c9acf38d67c060256599ec21e4782eba9bc807494665597256191e12",
+      "real_validation_generation": true,
+      "formal_generation": false
+    }
+  },
+  "edmond_gpu_query": {
+    "legacy_binary": "/workspace/runtime-bin/nvidia-smi",
+    "legacy_forces_gpu": 1,
+    "legacy_with_uuid_exit": 255,
+    "direct_binary": "/usr/bin/nvidia-smi",
+    "direct_gpu_index": 0,
+    "direct_uuid": "GPU-b731d30f-ff72-d466-9d60-121f6ff878f1",
+    "direct_query_exit": 0,
+    "exporter_after_query_fix_sha256": "7876e9f86e677bf699588cd817926342b4eca21e9b60a28ed226c4e270590885"
+  }
 }

@@ -79,6 +79,16 @@ def output_path(rep, mode, method):
     return FORMAL/f'rep_{rep:02d}'/mode/f'{method}.h5'
 
 
+def gpu_available():
+    # Edmond's legacy PATH wrapper forces GPU 1, even with an explicit UUID.
+    require(socket.gethostname() == 'edmond-Z790-Taichi', 'Edmond only')
+    def query(field):
+        return subprocess.check_output(['/usr/bin/nvidia-smi', '-i', GPU, field,
+                                        '--format=csv,noheader,nounits'], text=True).strip()
+    require(query('--query-gpu=uuid') == GPU, 'Assigned GPU changed')
+    return not query('--query-compute-apps=pid') and int(query('--query-gpu=memory.free')) >= 13*1024
+
+
 def generate(method, mode, rep):
     require(Path.cwd() == Path('/workspace/HHC') and socket.gethostname() == 'edmond-Z790-Taichi',
             'Edmond runtime only')
@@ -88,11 +98,7 @@ def generate(method, mode, rep):
     dest = output_path(rep, mode, method).resolve()
     require(not dest.exists() and not dest.with_suffix('.partial.h5').exists(), 'Existing generation')
     require(os.environ.get('CUDA_VISIBLE_DEVICES') == GPU, 'Expected assigned InterHuman GPU')
-    apps = subprocess.check_output(['nvidia-smi', '-i', GPU, '--query-compute-apps=pid',
-                                    '--format=csv,noheader,nounits'], text=True)
-    free = subprocess.check_output(['nvidia-smi', '-i', GPU, '--query-gpu=memory.free',
-                                    '--format=csv,noheader,nounits'], text=True)
-    require(not apps.strip() and int(free.strip()) >= 13*1024, 'Assigned GPU occupied')
+    require(gpu_available(), 'Assigned GPU occupied')
     import torch
     torch.set_num_threads(2)
     torch.set_num_interop_threads(2)
