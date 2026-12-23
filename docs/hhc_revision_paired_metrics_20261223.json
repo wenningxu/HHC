@@ -1409,6 +1409,30 @@
       "optimizer_count": 309,
       "state_tensors": 896,
       "scheduler_step": 20000
+    },
+    "training_repaired_030000": {
+      "arm": "repaired",
+      "step": 30000,
+      "epoch": 153,
+      "fid": 0.90265,
+      "best_step": 30000,
+      "best_fid": 0.90265,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.1553,
+      "matching": 4.2628374099731445,
+      "diversity": 8.944,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.35294118,
+        0.54411765,
+        0.63235294
+      ],
+      "checkpoint_sha256": "648e3061b26c4a2b9afc9398a79e24326747d35498654d563d48a7022cd36155",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 30000
     }
   }
 }
