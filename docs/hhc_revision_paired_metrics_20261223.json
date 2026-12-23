@@ -406,7 +406,106 @@
           }
         ]
       }
-    }
+    },
+    "matched_training_reference_shape": [
+      {
+        "split": "training_validation_reference_shape",
+        "matched": {
+          "time": "2026-12-23T04:56:17+0000",
+          "event": "validation",
+          "step": 10000,
+          "best_fid": 10.936064513893513,
+          "best_step": 10000,
+          "samples": 480,
+          "fid": 10.936064513893513,
+          "matching": 3.839359092712402,
+          "top1": 0.34791666666666665,
+          "top2": 0.49166666666666664,
+          "top3": 0.5895833333333333,
+          "diversity": 7.728676795959473,
+          "diversity_gt": 7.8418049812316895,
+          "multimodality": 1.7281070947647095
+        },
+        "historical": {
+          "samples": 480,
+          "fid": 13.171917697774347,
+          "matching": 3.856523068745931,
+          "top1": 0.33125,
+          "top2": 0.4375,
+          "top3": 0.525,
+          "diversity": 7.604524612426758,
+          "diversity_gt": 7.841805934906006,
+          "multimodality": 0.7809610366821289
+        },
+        "matched_minus_historical": {
+          "fid": -2.2358531838808346,
+          "matching": -0.017163976033528705,
+          "top1": 0.016666666666666663,
+          "top2": 0.05416666666666664,
+          "top3": 0.06458333333333333,
+          "diversity": 0.12415218353271484,
+          "diversity_gt": -9.5367431640625e-07,
+          "multimodality": 0.9471460580825806
+        },
+        "candidate_sha256": "3f1bdd87ca15613634bd3fc70ce1a65a2baa8f2375e7a30b7cba14e82fb80eb9",
+        "validation_sha256": "f819578473c208f3a049facad6544333f2e318d6afe072480ab45b11a9860281",
+        "optimizer_states": 341,
+        "optimizer_steps": [
+          10000
+        ],
+        "scheduler_step": 10000,
+        "model_tensors": 344
+      },
+      {
+        "split": "training_validation_reference_shape",
+        "matched": {
+          "time": "2026-12-23T06:58:24+0000",
+          "event": "validation",
+          "step": 20000,
+          "best_fid": 10.654628458901243,
+          "best_step": 20000,
+          "samples": 480,
+          "fid": 10.654628458901243,
+          "matching": 3.8281113942464193,
+          "top1": 0.35625,
+          "top2": 0.53125,
+          "top3": 0.6208333333333333,
+          "diversity": 7.746561050415039,
+          "diversity_gt": 7.8418049812316895,
+          "multimodality": 1.7508403062820435
+        },
+        "historical": {
+          "samples": 480,
+          "fid": 9.33049149681591,
+          "matching": 3.8239290873209635,
+          "top1": 0.3854166666666667,
+          "top2": 0.5479166666666667,
+          "top3": 0.6291666666666667,
+          "diversity": 7.751534938812256,
+          "diversity_gt": 7.841805934906006,
+          "multimodality": 1.0502556562423706
+        },
+        "matched_minus_historical": {
+          "fid": 1.3241369620853334,
+          "matching": 0.004182306925455848,
+          "top1": -0.029166666666666674,
+          "top2": -0.01666666666666672,
+          "top3": -0.008333333333333304,
+          "diversity": -0.004973888397216797,
+          "diversity_gt": -9.5367431640625e-07,
+          "multimodality": 0.7005846500396729
+        },
+        "best_sha256": "5ee7bf6521f6d9ba056d02185bfeb928d078b04760d9107536d4c8a2ed13f5ba",
+        "latest_sha256": "ca705fa67b13f550f386747f1db2fca8883dab07fa6aadbe39bee3a4fccb75a8",
+        "validation_sha256": "39c675e3c8b38d72af92e6e2c1d137a058cd523c8f912e6d2d3c4af6fe64fbc0",
+        "optimizer_states": 341,
+        "optimizer_steps": [
+          20000
+        ],
+        "scheduler_step": 20000,
+        "model_tensors": 344
+      }
+    ]
   },
   "interx": {
     "panel": {
@@ -623,6 +722,30 @@
       "optimizer_count": 309,
       "state_tensors": 896,
       "scheduler_step": 30000
+    },
+    "training_validation_040000": {
+      "arm": "original",
+      "step": 40000,
+      "epoch": 298,
+      "fid": 0.59859,
+      "best_step": 40000,
+      "best_fid": 0.59859,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.1626,
+      "matching": 3.7771503925323486,
+      "diversity": 8.9711,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.39522059,
+        0.61029412,
+        0.69669118
+      ],
+      "checkpoint_sha256": "8f7314fe88b59582c227ee71bc817cd39c79565ea1e439d7756053e2c4609455",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 40000
     }
   }
 }
