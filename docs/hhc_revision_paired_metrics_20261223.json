@@ -808,6 +808,30 @@
       },
       "common_hashes_equal": 25,
       "augmentation_examples": 4148
+    },
+    "training_random_010000": {
+      "arm": "random",
+      "step": 10000,
+      "epoch": 51,
+      "fid": 1.33031,
+      "best_step": 10000,
+      "best_fid": 1.33031,
+      "samples": 544,
+      "mm_prompts": 100,
+      "mm_repeats": 11,
+      "mm": 0.2963,
+      "matching": 4.482027530670166,
+      "diversity": 9.0181,
+      "diversity_gt": 8.9607,
+      "retrieval": [
+        0.32720588,
+        0.51654412,
+        0.61580882
+      ],
+      "checkpoint_sha256": "5688edfbde82129e32e7fb4d1c537a9c8f8127f43b3836f1a2062c115d31e071",
+      "optimizer_count": 309,
+      "state_tensors": 896,
+      "scheduler_step": 10000
     }
   }
 }
